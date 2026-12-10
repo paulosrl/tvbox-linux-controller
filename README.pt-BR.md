@@ -58,13 +58,20 @@ Transforme uma TV Box ARM64 de baixo consumo rodando Debian Linux em um controla
 
 ## Capturas e Hardware
 
-### Painel Web Administrativo e Telemetria (somente LAN)
-![Painel web administrativo e telemetria somente leitura restrito à LAN](images/admin-dashboard.jpg)
+### Tela de Entrada Matrix em ASCII Puro (Homenagem a São Bento · *Rede Bento*)
+![Tela de entrada animada Matrix em ASCII puro com o retrato de São Bento (Crux Sacra Sit Mihi Lux)](images/matrix-ascii-splash.jpg)
+
+### Painel Web Administrativo e Telemetria somente LAN (3 Temas: Matrix · Escuro · Claro)
+![Painel web administrativo LAN - Tema Matrix](images/dashboard-matrix.jpg)
+
+![Painel web administrativo LAN - Tema Escuro](images/dashboard-dark.jpg)
+
+![Painel web administrativo LAN - Tema Claro](images/dashboard-light.jpg)
 
 ### Hardware do Controlador
 ![Hardware do controlador ARM64 (2 GB RAM, 16 GB eMMC, Ethernet e botões UPDATE/RESET)](images/controller-hardware.jpg)
 
-*(Todas as capturas e fotos foram sanitizadas com IPs/MACs fictícios de documentação e etiquetas removidas. Consulte [`images/README.md`](images/README.md).)*
+*(Todas as capturas e fotos foram sanitizadas com IPs/MACs fictícios de documentação RFC 5737 / RFC 7042 e etiquetas removidas — nenhum dado real da rede exposto. Consulte [`images/README.md`](images/README.md).)*
 
 ---
 

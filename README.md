@@ -58,13 +58,20 @@ Turn an always-on low-power ARM64 TV Box running Debian Linux into a local netwo
 
 ## Screenshots & Hardware
 
-### LAN-Only Admin & Telemetry Dashboard
-![LAN-only read-only admin and telemetry web dashboard](images/admin-dashboard.jpg)
+### Matrix ASCII Entry Screen (Homage to Saint Benedict · *Rede Bento*)
+![Animated Matrix pure-ASCII entry screen featuring Saint Benedict (Crux Sacra Sit Mihi Lux)](images/matrix-ascii-splash.jpg)
+
+### LAN-Only Admin & Telemetry Dashboard (3 Themes: Matrix · Dark · Light)
+![LAN-only admin dashboard - Matrix theme](images/dashboard-matrix.jpg)
+
+![LAN-only admin dashboard - Dark theme](images/dashboard-dark.jpg)
+
+![LAN-only admin dashboard - Light theme](images/dashboard-light.jpg)
 
 ### Controller Hardware
 ![ARM64 TV Box Controller hardware (2 GB RAM, 16 GB eMMC, Ethernet & UPDATE/RESET pins)](images/controller-hardware.jpg)
 
-*(All screenshots and photos are sanitized with documentation IPs/MACs and redacted labels. See [`images/README.md`](images/README.md).)*
+*(All screenshots and photos are sanitized with RFC 5737 / RFC 7042 documentation IPs/MACs and redacted labels — zero real network data exposed. See [`images/README.md`](images/README.md).)*
 
 ---
 
