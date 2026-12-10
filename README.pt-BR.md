@@ -60,6 +60,9 @@ Transforme uma TV Box ARM64 de baixo consumo rodando Debian Linux em um controla
 
 ## Capturas e Hardware
 
+### Vídeo Linha do Tempo em Túnel 3D Matrix (44s HD · MP4)
+▶ **[Assistir / Baixar `media/rede-bento-timeline-matrix.mp4`](media/rede-bento-timeline-matrix.mp4)** *(1280×720, 30fps, trilha Matrix sintetizada, 100% sanitizado)*
+
 ### Tela de Entrada Matrix em ASCII Puro (Homenagem a São Bento · *Rede Bento*)
 ![Tela de entrada animada Matrix em ASCII puro com o retrato de São Bento (Crux Sacra Sit Mihi Lux)](images/matrix-ascii-splash.jpg)
 

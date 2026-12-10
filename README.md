@@ -60,6 +60,9 @@ Turn an always-on low-power ARM64 TV Box running Debian Linux into a local netwo
 
 ## Screenshots & Hardware
 
+### Matrix 3D Tunnel Timeline Video (44s HD · MP4)
+▶ **[Watch / Download `media/rede-bento-timeline-matrix.mp4`](media/rede-bento-timeline-matrix.mp4)** *(1280×720, 30fps, synthesized Matrix soundtrack, 100% sanitized)*
+
 ### Matrix ASCII Entry Screen (Homage to Saint Benedict · *Rede Bento*)
 ![Animated Matrix pure-ASCII entry screen featuring Saint Benedict (Crux Sacra Sit Mihi Lux)](images/matrix-ascii-splash.jpg)
 
