@@ -1,82 +1,1026 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="pt-BR" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TV Box Linux Controller · Admin &amp; Telemetry</title>
+<title>Rede Bento · Painel Administrativo &amp; Telemetria</title>
 <style>
-:root{--bg:#0b111b;--bg-elev:#111927;--card:#151f30;--card-2:#1a263a;--border:#25334a;--text:#eef3fb;--muted:#8ea0ba;--accent:#38bdf8;--accent-2:#818cf8;--ok:#22c55e;--ok-bg:rgba(34,197,94,.14);--warn:#f59e0b;--warn-bg:rgba(245,158,11,.15);--err:#ef4444;--err-bg:rgba(239,68,68,.15);--info-bg:rgba(56,189,248,.14);--code:#0c1320}
-[data-theme="light"]{--bg:#f1f5f9;--bg-elev:#fff;--card:#fff;--card-2:#f8fafc;--border:#dce4ef;--text:#0f172a;--muted:#5a6b82;--accent:#0284c7;--accent-2:#4f46e5;--ok:#15803d;--ok-bg:rgba(21,128,61,.12);--warn:#b45309;--warn-bg:rgba(180,83,9,.12);--err:#dc2626;--err-bg:rgba(220,38,38,.12);--info-bg:rgba(2,132,199,.12);--code:#f1f5f9}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg-elev) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
-.topbar-inner,.wrap{max-width:1320px;margin:0 auto;padding:12px 18px}
-.topbar-inner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:12px}.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;color:#fff;font-weight:800}
-h1{margin:0;font-size:1.05rem}.muted{color:var(--muted)}
-select,input,button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:9px;padding:7px 11px}button{cursor:pointer;font-weight:600}
-.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:700}.pill-ok{background:var(--ok-bg);color:var(--ok)}.pill-warn{background:var(--warn-bg);color:var(--warn)}.pill-err{background:var(--err-bg);color:var(--err)}.pill-info{background:var(--info-bg);color:var(--accent)}
-.grid-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin:14px 0}
-.grid-2{display:grid;grid-template-columns:1fr 1.6fr;gap:12px;margin-bottom:14px}@media(max-width:960px){.grid-2{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
-.kpi-label{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}.kpi-value{font-size:1.45rem;font-weight:800;margin:3px 0}
-.bar{height:7px;background:var(--code);border:1px solid var(--border);border-radius:99px;overflow:hidden;margin-top:8px}.bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
-.host-card{background:var(--card-2);border:1px solid var(--border);border-radius:11px;padding:12px;margin-bottom:10px}.host-card:last-child{margin-bottom:0}
-table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--border)}th{color:var(--muted);font-size:.75rem;text-transform:uppercase}
-code{font-family:ui-monospace,Consolas,monospace;font-size:.82rem}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px}.tab-btn.active{background:var(--info-bg);color:var(--accent)}.tab-panel{display:none}.tab-panel.active{display:block}
-.log-list{background:var(--code);border:1px solid var(--border);border-radius:10px;max-height:380px;overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace}.log-row{display:grid;grid-template-columns:145px 160px 1fr;gap:8px;padding:6px 10px;border-bottom:1px solid color-mix(in srgb,var(--border) 50%,transparent)}
+:root {
+  --bg: #0b111b;
+  --bg-elev: #111927;
+  --card: #151f30;
+  --card-2: #1a263a;
+  --border: #25334a;
+  --text: #eef3fb;
+  --muted: #8ea0ba;
+  --accent: #38bdf8;
+  --accent-2: #818cf8;
+  --ok: #22c55e;
+  --ok-bg: rgba(34,197,94,.14);
+  --warn: #f59e0b;
+  --warn-bg: rgba(245,158,11,.15);
+  --err: #ef4444;
+  --err-bg: rgba(239,68,68,.15);
+  --info-bg: rgba(56,189,248,.14);
+  --code: #0c1320;
+  --shadow: 0 10px 30px rgba(0,0,0,.35);
+}
+[data-theme="light"] {
+  --bg: #f1f5f9;
+  --bg-elev: #ffffff;
+  --card: #ffffff;
+  --card-2: #f8fafc;
+  --border: #dce4ef;
+  --text: #0f172a;
+  --muted: #5a6b82;
+  --accent: #0284c7;
+  --accent-2: #4f46e5;
+  --ok: #15803d;
+  --ok-bg: rgba(21,128,61,.12);
+  --warn: #b45309;
+  --warn-bg: rgba(180,83,9,.12);
+  --err: #dc2626;
+  --err-bg: rgba(220,38,38,.12);
+  --info-bg: rgba(2,132,199,.12);
+  --code: #f1f5f9;
+  --shadow: 0 8px 24px rgba(15,23,42,.07);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  max-width: 1360px; margin: 0 auto; padding: 12px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo {
+  width: 38px; height: 38px; border-radius: 11px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 16px;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.brand h1 { margin: 0; font-size: 1.05rem; letter-spacing: -.01em; }
+.brand small { color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+select, input, button {
+  font: inherit; color: var(--text); background: var(--card);
+  border: 1px solid var(--border); border-radius: 9px; padding: 7px 11px;
+}
+button { cursor: pointer; font-weight: 600; transition: .15s border-color, .15s transform; }
+button:hover { border-color: var(--accent); }
+button:active { transform: translateY(1px); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 9px; border-radius: 999px; font-size: .75rem; font-weight: 700;
+  letter-spacing: .02em; white-space: nowrap;
+}
+.pill-ok { background: var(--ok-bg); color: var(--ok); }
+.pill-warn { background: var(--warn-bg); color: var(--warn); }
+.pill-err { background: var(--err-bg); color: var(--err); }
+.pill-info { background: var(--info-bg); color: var(--accent); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; }
+.pulse { animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+.wrap { max-width: 1360px; margin: 0 auto; padding: 20px; }
+.grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.grid-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1.65fr; gap: 14px; margin-bottom: 16px; }
+@media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 15px; padding: 16px 18px; box-shadow: var(--shadow);
+}
+.card-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
+}
+.kpi-label { font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.kpi-value { font-size: 1.55rem; font-weight: 800; letter-spacing: -.02em; margin: 2px 0; }
+.kpi-sub { font-size: .82rem; color: var(--muted); }
+.bar { height: 7px; border-radius: 99px; background: var(--code); border: 1px solid var(--border); overflow: hidden; margin-top: 9px; }
+.bar > span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .35s ease; }
+
+.chart-box { width: 100%; height: 135px; }
+.chart-meta { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-top: 6px; }
+
+.host-card {
+  background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+  padding: 13px 14px; margin-bottom: 10px;
+}
+.host-card:last-child { margin-bottom: 0; }
+.host-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.host-name { font-size: 1rem; font-weight: 800; }
+.host-meta { font-size: .82rem; color: var(--muted); margin-top: 4px; display: flex; gap: 12px; flex-wrap: wrap; }
+.perms { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+tr:last-child td { border-bottom: 0; }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .82rem; }
+
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+.tab-btn { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 7px 13px; border-radius: 9px; }
+.tab-btn.active { background: var(--info-bg); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.toolbar input { flex: 1; min-width: 190px; }
+
+.log-list {
+  background: var(--code); border: 1px solid var(--border); border-radius: 11px;
+  max-height: 440px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: .8rem;
+}
+.log-row {
+  display: grid; grid-template-columns: 145px 170px 1fr; gap: 10px;
+  padding: 6px 11px; border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+@media (max-width: 720px) { .log-row { grid-template-columns: 1fr; gap: 2px; } }
+.log-row:last-child { border-bottom: 0; }
+.log-ts { color: var(--muted); white-space: nowrap; }
+.log-unit { color: var(--accent); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-msg { word-break: break-word; }
+.prio-err { color: var(--err); }
+.prio-warn { color: var(--warn); }
+
+.empty { padding: 26px; text-align: center; color: var(--muted); }
+.subgrid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.mini-list { background: var(--code); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 0; list-style: none; max-height: 220px; overflow: auto; }
+.mini-list li { padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent); font-family: ui-monospace, Consolas, monospace; font-size: .79rem; }
+.mini-list li:last-child { border-bottom: 0; }
+footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 18px 10px 30px; }
+
+[data-theme="matrix"] {
+  --bg: #020804;
+  --bg-elev: #041008;
+  --card: #06160b;
+  --card-2: #092011;
+  --border: #124424;
+  --text: #c8ffd8;
+  --muted: #58b878;
+  --accent: #00ff66;
+  --accent-2: #00cc52;
+  --ok: #00ff66;
+  --ok-bg: rgba(0,255,102,.14);
+  --warn: #d4ff33;
+  --warn-bg: rgba(212,255,51,.14);
+  --err: #ff4d4d;
+  --err-bg: rgba(255,77,77,.16);
+  --info-bg: rgba(0,255,102,.13);
+  --code: #020a04;
+  --shadow: 0 0 22px rgba(0,255,102,.08);
+}
+[data-theme="matrix"] body { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+[data-theme="matrix"] .logo { background: linear-gradient(135deg, #00ff66, #007a33); color: #020804; box-shadow: 0 0 18px rgba(0,255,102,.55); }
+[data-theme="matrix"] .btn-primary { color: #020804; }
+
+/* Splash Matrix ASCII - Sao Bento */
+#matrixSplash {
+  position: fixed; inset: 0; z-index: 9999;
+  background: #020603;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  overflow: hidden;
+  transition: opacity .55s ease, visibility .55s ease;
+}
+#matrixSplash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+#matrixCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.matrix-hud {
+  position: relative; z-index: 2; margin-top: auto; margin-bottom: 22px;
+  text-align: center; padding: 13px 22px; border-radius: 12px;
+  background: rgba(2, 10, 5, 0.86);
+  border: 1px solid rgba(0, 255, 102, 0.45);
+  box-shadow: 0 0 32px rgba(0, 255, 102, 0.18);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: #b8ffd2;
+  max-width: min(94vw, 660px);
+}
+.matrix-title {
+  color: #00ff66; font-size: 1.05rem; font-weight: 800; letter-spacing: .16em;
+  text-shadow: 0 0 12px rgba(0, 255, 102, .7);
+}
+.matrix-motto {
+  color: #6ce89c; font-size: .78rem; letter-spacing: .11em; margin-top: 4px;
+}
+.matrix-live {
+  color: #9bf5be; font-size: .78rem; margin-top: 8px; opacity: .92;
+}
+.matrix-actions {
+  display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px;
+}
+.matrix-enter {
+  background: rgba(0, 255, 102, 0.14); color: #00ff66;
+  border: 1px solid #00ff66; border-radius: 8px;
+  padding: 8px 18px; font-family: inherit; font-weight: 800; letter-spacing: .08em;
+  cursor: pointer; text-shadow: 0 0 8px rgba(0, 255, 102, .6);
+  box-shadow: 0 0 16px rgba(0, 255, 102, .22);
+}
+.matrix-enter:hover { background: #00ff66; color: #020804; text-shadow: none; }
+.matrix-enter-alt {
+  background: transparent; color: #7ce8a5;
+  border: 1px solid rgba(0, 255, 102, 0.35); border-radius: 8px;
+  padding: 8px 14px; font-family: inherit; font-weight: 600; cursor: pointer;
+}
+.matrix-enter-alt:hover { border-color: #00ff66; color: #00ff66; }
+
 </style>
 </head>
 <body>
-<header class="topbar"><div class="topbar-inner">
-  <div class="brand"><div class="logo">TC</div><div><h1>TV Box Linux Controller · Admin &amp; Telemetry</h1><small class="muted"><span class="pill pill-info">LAN ONLY · READ-ONLY</span> <span id="hdrHost">controller</span> · <span id="hdrClock">--</span></small></div></div>
-  <div><button id="btnRefresh" type="button">Refresh</button> <button id="btnTheme" type="button">Theme</button></div>
-</div></header>
-<main class="wrap">
-  <section class="grid-kpi">
-    <div class="card"><div class="kpi-label">OS Start Milestone</div><div class="kpi-value" id="kpiMarco" style="font-size:1.1rem">--</div><div class="muted" id="kpiDias">-- days</div></div>
-    <div class="card"><div class="kpi-label">Uptime &amp; Load</div><div class="kpi-value" id="kpiUptime">--</div><div class="muted" id="kpiLoad">load --</div></div>
-    <div class="card"><div class="kpi-label">SoC Temperature</div><div class="kpi-value" id="kpiTemp">-- °C</div><div class="muted" id="kpiCpu">CPU: --%</div></div>
-    <div class="card"><div class="kpi-label">RAM</div><div class="kpi-value" id="kpiRam">-- MiB</div><div class="bar"><span id="barRam" style="width:0%"></span></div></div>
-    <div class="card"><div class="kpi-label">eMMC Storage</div><div class="kpi-value" id="kpiDisk">-- GiB</div><div class="bar"><span id="barDisk" style="width:0%"></span></div></div>
-  </section>
-  <section class="grid-2">
-    <div class="card"><div class="kpi-label" style="margin-bottom:10px">Managed Hosts (TCP/SSH)</div><div id="hostsBox">Loading...</div></div>
-    <div class="card"><div class="kpi-label" style="margin-bottom:10px">systemd Services</div><table><thead><tr><th>Unit</th><th>State</th><th>Boot</th><th>RAM</th></tr></thead><tbody id="svcBody"></tbody></table></div>
-  </section>
-  <section class="card">
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="access" type="button">SSH Access Logs</button>
-      <button class="tab-btn" data-tab="commands" type="button">Alexa Commands (SQLite)</button>
-      <button class="tab-btn" data-tab="logs" type="button">Service Logs (journalctl)</button>
+<div id="matrixSplash" role="dialog" aria-label="Abertura Matrix São Bento">
+  <canvas id="matrixCanvas"></canvas>
+  <div class="matrix-hud">
+    <div class="matrix-title">REDE BENTO &middot; S&Atilde;O BENTO</div>
+    <div class="matrix-motto">CRUX SACRA SIT MIHI LUX &middot; NON DRACO SIT MIHI DUX</div>
+    <div class="matrix-live" id="matrixLiveLine">CONTROLLER ARM64 &middot; CONECTANDO TELEMETRIA LAN...</div>
+    <div class="matrix-actions">
+      <button id="btnEnterPanel" class="matrix-enter" type="button">[ ENTRAR NO PAINEL ]</button>
+      <button id="btnEnterMatrix" class="matrix-enter-alt" type="button">[ ENTRAR NO MODO MATRIX ]</button>
     </div>
-    <div class="tab-panel active" id="tab-access"><div class="log-list" id="sshBox"></div></div>
-    <div class="tab-panel" id="tab-commands"><table><thead><tr><th>Timestamp</th><th>Host</th><th>Op</th><th>Status</th><th>Result</th></tr></thead><tbody id="cmdBody"></tbody></table></div>
-    <div class="tab-panel" id="tab-logs"><div class="log-list" id="logsBox"></div></div>
+  </div>
+</div>
+
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo">RB</div>
+      <div>
+        <h1>Rede Bento · Painel Administrativo da TV Box</h1>
+        <small>
+          <span class="pill pill-ok"><span class="dot pulse"></span>ONLINE</span>
+          <span class="pill pill-info">SOMENTE LAN · READ-ONLY</span>
+          <span id="hdrHost">controller</span>
+          <span id="hdrClock">--/--/---- --:--:--</span>
+        </small>
+      </div>
+    </div>
+    <div class="controls">
+      <select id="refreshRate" title="Intervalo de atualização automática">
+        <option value="5000" selected>Auto: 5s</option>
+        <option value="15000">Auto: 15s</option>
+        <option value="30000">Auto: 30s</option>
+        <option value="0">Pausado</option>
+      </select>
+      <button id="btnRefresh" class="btn-primary" type="button">Atualizar agora</button>
+      <button id="btnMatrixReplay" type="button" title="Abrir entrada Matrix ASCII de São Bento">São Bento</button>
+      <button id="btnTheme" type="button">Tema</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- KPIs -->
+  <section class="grid-kpi">
+    <div class="card">
+      <div class="card-head">
+        <span class="kpi-label">Marco inicial do SO</span>
+        <span class="pill pill-info" id="kpiDiasOp">-- dias</span>
+      </div>
+      <div class="kpi-value" id="kpiMarco" style="font-size:1.18rem;">--/--/----</div>
+      <div class="kpi-sub" id="kpiOsInfo">Debian GNU/Linux 13 · ARM64</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="kpi-label">Uptime &amp; Carga</span>
+        <span class="pill pill-ok" id="kpiLoad">load --</span>
+      </div>
+      <div class="kpi-value" id="kpiUptime">--</div>
+      <div class="kpi-sub" id="kpiBootAt">Boot: --</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="kpi-label">Temperatura SoC</span>
+        <span class="pill pill-ok" id="kpiTempBadge">--</span>
+      </div>
+      <div class="kpi-value" id="kpiCpuTemp">-- °C</div>
+      <div class="kpi-sub" id="kpiDdrTemp">DDR: -- °C · CPU: --%</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="kpi-label">Memória RAM</span>
+        <span class="pill pill-info" id="kpiRamPct">--%</span>
+      </div>
+      <div class="kpi-value" id="kpiRamVal">-- MiB</div>
+      <div class="kpi-sub" id="kpiRamSub">Total: -- MiB</div>
+      <div class="bar"><span id="barRam" style="width:0%"></span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="kpi-label">Armazenamento eMMC</span>
+        <span class="pill pill-info" id="kpiDiskPct">--%</span>
+      </div>
+      <div class="kpi-value" id="kpiDiskVal">-- GiB</div>
+      <div class="kpi-sub" id="kpiDiskSub">Livre: -- GiB</div>
+      <div class="bar"><span id="barDisk" style="width:0%"></span></div>
+    </div>
   </section>
+
+  <!-- Gráficos em tempo real -->
+  <section class="grid-charts">
+    <div class="card">
+      <div class="card-head">
+        <span class="kpi-label">Uso de CPU (%) · últimos 15 min</span>
+        <strong id="chartCpuNow">--%</strong>
+      </div>
+      <svg id="svgCpu" class="chart-box" viewBox="0 0 360 120" preserveAspectRatio="none"></svg>
+      <div class="chart-meta"><span>0%</span><span id="chartCpuRange">Amostras: 0</span><span>100%</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="kpi-label">Temperatura CPU (°C) · últimos 15 min</span>
+        <strong id="chartTempNow">-- °C</strong>
+      </div>
+      <svg id="svgTemp" class="chart-box" viewBox="0 0 360 120" preserveAspectRatio="none"></svg>
+      <div class="chart-meta"><span id="chartTempMin">Min: --</span><span id="chartTempMax">Max: --</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="kpi-label">Memória RAM (%) &amp; Tráfego eth0</span>
+        <strong id="chartNetNow">↓ -- / ↑ -- KB/s</strong>
+      </div>
+      <svg id="svgRam" class="chart-box" viewBox="0 0 360 120" preserveAspectRatio="none"></svg>
+      <div class="chart-meta"><span>RAM em memória</span><span id="chartRamNow">--%</span></div>
+    </div>
+  </section>
+
+  <!-- Máquinas e Serviços -->
+  <section class="grid-2">
+    <div class="card">
+      <div class="card-head">
+        <span class="kpi-label">Máquinas controladas (TCP/SSH)</span>
+        <span class="pill pill-info" id="modoPerm">MODO: --</span>
+      </div>
+      <div id="hostsContainer"><div class="empty">Carregando...</div></div>
+      <div class="kpi-sub" style="margin-top:10px;" id="permMeta"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="kpi-label">Saúde dos serviços systemd</span>
+        <span class="kpi-sub" id="svcSummary">--</span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Unidade</th>
+              <th>Estado</th>
+              <th>Boot</th>
+              <th>RAM</th>
+              <th>Detalhe</th>
+            </tr>
+          </thead>
+          <tbody id="svcTbody">
+            <tr><td colspan="5" class="empty">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Central de Logs e Auditoria -->
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="access" type="button">Logs de Acesso SSH</button>
+      <button class="tab-btn" data-tab="commands" type="button">Comandos Alexa (SQLite)</button>
+      <button class="tab-btn" data-tab="logs" type="button">Logs dos Serviços (journalctl)</button>
+      <button class="tab-btn" data-tab="network" type="button">Rede, Tailscale &amp; Portas</button>
+    </div>
+
+    <!-- Aba 1: Acessos SSH -->
+    <div class="tab-panel active" id="tab-access">
+      <div class="toolbar">
+        <span class="pill pill-ok" id="sshAceitos">Aceitos: 0</span>
+        <span class="pill pill-err" id="sshFalhas">Falhas: 0</span>
+        <span class="pill pill-info" id="sshAtivas">Sessões ativas: 0</span>
+        <select id="sshFilterTipo">
+          <option value="all">Todos os eventos</option>
+          <option value="aceito">Somente aceitos</option>
+          <option value="falha">Somente falhas</option>
+          <option value="desconexao">Desconexões</option>
+        </select>
+        <input id="sshSearch" type="search" placeholder="Filtrar por IP, usuário ou mensagem...">
+      </div>
+      <div class="subgrid-2" style="margin-bottom:12px;">
+        <div>
+          <div class="kpi-label" style="margin-bottom:6px;">Sessões ativas agora (who)</div>
+          <ul class="mini-list" id="sshWhoList"><li>Nenhuma sessão ativa</li></ul>
+        </div>
+        <div>
+          <div class="kpi-label" style="margin-bottom:6px;">Últimos logins registrados (last)</div>
+          <ul class="mini-list" id="sshLastList"><li>Sem registros</li></ul>
+        </div>
+      </div>
+      <div class="kpi-label" style="margin-bottom:6px;">Eventos recentes do ssh.service</div>
+      <div class="log-list" id="sshEventsList"><div class="empty">Carregando...</div></div>
+    </div>
+
+    <!-- Aba 2: Comandos SQLite -->
+    <div class="tab-panel" id="tab-commands">
+      <div class="toolbar">
+        <span class="pill pill-ok" id="dbIntegrity">Integridade: --</span>
+        <span class="pill pill-info" id="dbTotal">Total: 0</span>
+        <span class="kpi-sub" id="dbStatusBreakdown"></span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Recebido em</th>
+              <th>Computador</th>
+              <th>Operação</th>
+              <th>Status</th>
+              <th>Resultado</th>
+              <th>ID (UUID)</th>
+            </tr>
+          </thead>
+          <tbody id="cmdTbody">
+            <tr><td colspan="6" class="empty">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Aba 3: Logs de serviços -->
+    <div class="tab-panel" id="tab-logs">
+      <div class="toolbar">
+        <select id="logUnit">
+          <option value="all">Todos os serviços do projeto</option>
+          <option value="alexa-sqs.service">alexa-sqs.service</option>
+          <option value="alexa-status-api.service">alexa-status-api.service</option>
+          <option value="telegram-bot.service">telegram-bot.service</option>
+          <option value="ssh.service">ssh.service</option>
+          <option value="tailscaled.service">tailscaled.service</option>
+          <option value="admin-panel.service">admin-panel.service</option>
+        </select>
+        <select id="logLimit">
+          <option value="60">60 linhas</option>
+          <option value="120" selected>120 linhas</option>
+          <option value="250">250 linhas</option>
+        </select>
+        <input id="logSearch" type="search" placeholder="Buscar no log...">
+        <button id="btnLogSearch" type="button">Filtrar</button>
+        <button id="btnLogExport" type="button">Exportar .txt</button>
+      </div>
+      <div class="log-list" id="svcLogsList"><div class="empty">Carregando...</div></div>
+    </div>
+
+    <!-- Aba 4: Rede e Tailscale -->
+    <div class="tab-panel" id="tab-network">
+      <div class="subgrid-2" style="margin-bottom:14px;">
+        <div class="host-card">
+          <div class="kpi-label">Tailscale &amp; Funnel</div>
+          <div id="tsSummary" style="margin-top:8px;">Carregando...</div>
+        </div>
+        <div class="host-card">
+          <div class="kpi-label">Interfaces de rede</div>
+          <div id="ifaceList" style="margin-top:8px;">Carregando...</div>
+        </div>
+      </div>
+      <div class="subgrid-2">
+        <div>
+          <div class="kpi-label" style="margin-bottom:6px;">Peers na rede Tailscale</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Host</th><th>IP</th><th>SO</th><th>Estado</th></tr></thead>
+              <tbody id="tsPeersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="kpi-label" style="margin-bottom:6px;">Portas TCP em escuta na TV Box</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Endereço : Porta</th><th>Processo</th></tr></thead>
+              <tbody id="portsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <div class="kpi-label" style="margin-bottom:6px;">Vizinhos conhecidos na LAN (tabela ARP do kernel)</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>IP</th><th>MAC</th><th>Interface</th><th>Estado</th></tr></thead>
+            <tbody id="arpTbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="kpi-sub" style="margin-top:10px;" id="journalDiskInfo"></div>
+    </div>
+  </section>
+
+  <footer>Rede Bento · Painel somente leitura restrito à LAN · Histórico de gráficos em memória (sem desgaste no eMMC) · Zero segredos expostos</footer>
 </main>
+
 <script>
-const $=id=>document.getElementById(id);let tab='access';
-const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-$('btnTheme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'};
-document.querySelectorAll('.tab-btn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab-btn,.tab-panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');tab=b.dataset.tab;$('tab-'+tab).classList.add('active');loadTab()});
-async function loadOverview(){
-  const d=await(await fetch('/api/overview',{cache:'no-store'})).json();
-  $('hdrHost').textContent=`${d.os.hostname} · ${d.os.kernel}`;$('hdrClock').textContent=d.os.now_local;
-  $('kpiMarco').textContent=d.marco_inicial.data_local;$('kpiDias').textContent=`${d.marco_inicial.dias_em_operacao} days`;
-  $('kpiUptime').textContent=d.uptime.human;$('kpiLoad').textContent=`load ${d.loadavg['1m']} / ${d.loadavg['5m']} / ${d.loadavg['15m']}`;
-  $('kpiTemp').textContent=d.temperaturas['cpu-thermal']!=null?`${d.temperaturas['cpu-thermal']} °C`:'--';
-  $('kpiCpu').textContent=`CPU: ${d.cpu_pct}% · Net ↓${d.rede_atual.rx_kbps} ↑${d.rede_atual.tx_kbps} KB/s`;
-  $('kpiRam').textContent=`${d.memoria.used_mib} / ${d.memoria.total_mib} MiB`;$('barRam').style.width=d.memoria.percent+'%';
-  $('kpiDisk').textContent=`${d.disco.used_gib} / ${d.disco.total_gib} GiB`;$('barDisk').style.width=d.disco.percent+'%';
-  $('hostsBox').innerHTML=d.maquinas.itens.map(m=>`<div class="host-card"><strong>${esc(m.nome)}</strong> <span class="pill ${m.online?'pill-ok':'pill-err'}">${m.online?'ONLINE':'OFFLINE'}</span><div class="muted"><code>${esc(m.host)}:${m.porta}</code> · <code>${esc(m.mac)}</code></div></div>`).join('');
-  $('svcBody').innerHTML=d.servicos.map(s=>`<tr><td><code>${esc(s.unit)}</code></td><td><span class="pill ${s.active==='active'||s.unit==='alexa-sqs.service'?'pill-ok':'pill-err'}">${esc(s.active)}</span></td><td>${esc(s.enabled)}</td><td>${s.memory_mib!=null?s.memory_mib+' MiB':'-'}</td></tr>`).join('');
+const $ = id => document.getElementById(id);
+let activeTab = 'access';
+let refreshTimer = null;
+let lastAccessData = null;
+let lastLogsData = null;
+
+// Tema (dark -> matrix -> light)
+const THEMES = ['dark', 'matrix', 'light'];
+const THEME_LABELS = { dark: 'Tema: Escuro', matrix: 'Tema: Matrix', light: 'Tema: Claro' };
+function applyTheme(t) {
+  const valid = THEMES.includes(t) ? t : 'dark';
+  document.documentElement.dataset.theme = valid;
+  localStorage.setItem('rb-admin-theme', valid);
+  $('btnTheme').textContent = THEME_LABELS[valid];
 }
-async function loadTab(){
-  if(tab==='access'){const d=await(await fetch('/api/access?limit=80')).json();$('sshBox').innerHTML=d.eventos.map(e=>`<div class="log-row"><span>${esc(e.ts)}</span><span>${esc(e.tipo.toUpperCase())} ${esc(e.ip)}</span><span>${esc(e.mensagem)}</span></div>`).join('')||'<div style="padding:14px">No SSH events</div>';}
-  if(tab==='commands'){const d=await(await fetch('/api/commands?limit=100')).json();$('cmdBody').innerHTML=d.itens.map(c=>`<tr><td>${esc(c.recebido_em)}</td><td>${esc(c.computador)}</td><td>${esc(c.operacao)}</td><td>${esc(c.status)}</td><td>${esc(c.resultado)}</td></tr>`).join('')||'<tr><td colspan="5">Empty (clean database)</td></tr>';}
-  if(tab==='logs'){const d=await(await fetch('/api/logs?unit=all&limit=100')).json();$('logsBox').innerHTML=d.itens.map(x=>`<div class="log-row"><span>${esc(x.ts)}</span><span>${esc(x.unit)}</span><span>${esc(x.message)}</span></div>`).join('');}
+applyTheme(localStorage.getItem('rb-admin-theme') || 'dark');
+$('btnTheme').addEventListener('click', () => {
+  const cur = document.documentElement.dataset.theme || 'dark';
+  const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+  applyTheme(next);
+});
+
+// Abas
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    activeTab = btn.dataset.tab;
+    $('tab-' + activeTab).classList.add('active');
+    loadActiveTab();
+  });
+});
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
-$('btnRefresh').onclick=()=>{loadOverview();loadTab()};loadOverview();loadTab();setInterval(()=>{loadOverview();loadTab()},5000);
+
+function drawAreaChart(svgEl, values, minY, maxY, color, gradId) {
+  const w = 360, h = 120, pad = 6;
+  if (!values.length) {
+    svgEl.innerHTML = `<text x="180" y="64" text-anchor="middle" fill="currentColor" opacity=".45" font-size="12">Coletando amostras...</text>`;
+    return;
+  }
+  const span = Math.max(1, maxY - minY);
+  const pts = values.map((v, i) => {
+    const x = values.length === 1 ? w : (i / (values.length - 1)) * w;
+    const clamped = Math.max(minY, Math.min(maxY, v));
+    const y = h - pad - ((clamped - minY) / span) * (h - pad * 2);
+    return [x.toFixed(1), y.toFixed(1)];
+  });
+  const line = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p[0] + ',' + p[1]).join(' ');
+  const area = `${line} L${pts[pts.length - 1][0]},${h} L${pts[0][0]},${h} Z`;
+  svgEl.innerHTML = `
+    <defs>
+      <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${color}" stop-opacity="0.38"/>
+        <stop offset="100%" stop-color="${color}" stop-opacity="0.02"/>
+      </linearGradient>
+    </defs>
+    <line x1="0" y1="${h*0.25}" x2="${w}" y2="${h*0.25}" stroke="currentColor" opacity="0.08"/>
+    <line x1="0" y1="${h*0.5}" x2="${w}" y2="${h*0.5}" stroke="currentColor" opacity="0.08"/>
+    <line x1="0" y1="${h*0.75}" x2="${w}" y2="${h*0.75}" stroke="currentColor" opacity="0.08"/>
+    <path d="${area}" fill="url(#${gradId})"/>
+    <path d="${line}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+  `;
+}
+
+async function fetchJSON(url) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+async function loadOverview() {
+  try {
+    const d = await fetchJSON('/api/overview');
+    $('hdrHost').textContent = `${d.os.hostname} · ${d.os.kernel}`;
+    $('hdrClock').textContent = `${d.os.now_local} (${d.os.timezone})`;
+    const ml = $('matrixLiveLine'); if (ml) ml.textContent = `CONTROLLER ONLINE · MARCO SO ${d.marco_inicial.data_local} · CPU ${d.cpu_pct}% · ${d.temperaturas['cpu-thermal'] ?? '--'}°C · RAM ${d.memoria.percent}%`;
+
+    $('kpiMarco').textContent = d.marco_inicial.data_local;
+    $('kpiDiasOp').textContent = `${d.marco_inicial.dias_em_operacao} dias`;
+    $('kpiOsInfo').textContent = `${d.os.os} · ${d.os.arch}`;
+
+    $('kpiUptime').textContent = d.uptime.human;
+    $('kpiBootAt').textContent = `Último boot: ${d.uptime.boot_at}`;
+    $('kpiLoad').textContent = `load ${d.loadavg['1m']} / ${d.loadavg['5m']} / ${d.loadavg['15m']}`;
+
+    const cpuT = d.temperaturas['cpu-thermal'];
+    const ddrT = d.temperaturas['ddr-thermal'];
+    $('kpiCpuTemp').textContent = cpuT != null ? `${cpuT.toFixed(1)} °C` : '-- °C';
+    $('kpiDdrTemp').textContent = `DDR: ${ddrT != null ? ddrT.toFixed(1) + ' °C' : '--'} · CPU: ${d.cpu_pct}%`;
+    const tb = $('kpiTempBadge');
+    if (cpuT == null) { tb.className = 'pill pill-info'; tb.textContent = '--'; }
+    else if (cpuT < 68) { tb.className = 'pill pill-ok'; tb.textContent = 'Normal'; }
+    else if (cpuT < 78) { tb.className = 'pill pill-warn'; tb.textContent = 'Elevada'; }
+    else { tb.className = 'pill pill-err'; tb.textContent = 'Alta'; }
+
+    $('kpiRamVal').textContent = `${d.memoria.used_mib} MiB`;
+    $('kpiRamPct').textContent = `${d.memoria.percent}%`;
+    $('kpiRamSub').textContent = `Disponível: ${d.memoria.available_mib} / ${d.memoria.total_mib} MiB`;
+    $('barRam').style.width = `${d.memoria.percent}%`;
+
+    $('kpiDiskVal').textContent = `${d.disco.used_gib} GiB`;
+    $('kpiDiskPct').textContent = `${d.disco.percent}%`;
+    $('kpiDiskSub').textContent = `Livre: ${d.disco.free_gib} / ${d.disco.total_gib} GiB`;
+    $('barDisk').style.width = `${d.disco.percent}%`;
+
+    // Gráficos
+    const h = d.historico || [];
+    const cpuVals = h.map(x => x.cpu_pct ?? 0);
+    const tempVals = h.map(x => x.cpu_temp).filter(v => v != null);
+    const ramVals = h.map(x => x.ram_pct ?? 0);
+    $('chartCpuNow').textContent = `${d.cpu_pct}%`;
+    $('chartCpuRange').textContent = `Amostras: ${h.length}`;
+    drawAreaChart($('svgCpu'), cpuVals, 0, 100, '#38bdf8', 'gCpu');
+
+    $('chartTempNow').textContent = cpuT != null ? `${cpuT.toFixed(1)} °C` : '-- °C';
+    if (tempVals.length) {
+      const tMin = Math.min(...tempVals), tMax = Math.max(...tempVals);
+      $('chartTempMin').textContent = `Min: ${tMin.toFixed(1)} °C`;
+      $('chartTempMax').textContent = `Max: ${tMax.toFixed(1)} °C`;
+      drawAreaChart($('svgTemp'), tempVals, Math.max(25, tMin - 6), Math.max(85, tMax + 6), '#f59e0b', 'gTemp');
+    }
+
+    $('chartNetNow').textContent = `↓ ${d.rede_atual.rx_kbps} / ↑ ${d.rede_atual.tx_kbps} KB/s`;
+    $('chartRamNow').textContent = `${d.memoria.percent}%`;
+    drawAreaChart($('svgRam'), ramVals, 0, 100, '#818cf8', 'gRam');
+
+    // Máquinas
+    $('modoPerm').textContent = `MODO: ${d.maquinas.modo}`;
+    $('permMeta').textContent = `Confirmação obrigatória p/ desligar: ${d.maquinas.exigir_confirmacao_desligamento ? 'Sim' : 'Não'} · Bloquear msgs teste: ${d.maquinas.bloquear_mensagens_teste ? 'Sim' : 'Não'}`;
+    $('hostsContainer').innerHTML = d.maquinas.itens.map(m => {
+      const stPill = m.online
+        ? `<span class="pill pill-ok"><span class="dot pulse"></span>ONLINE ${m.latency_ms} ms</span>`
+        : `<span class="pill pill-err"><span class="dot"></span>OFFLINE</span>`;
+      const perms = Object.entries(m.permissoes || {}).map(([k, v]) =>
+        `<span class="pill ${v ? 'pill-ok' : 'pill-warn'}">${esc(k)}: ${v ? 'OK' : 'OFF'}</span>`
+      ).join('');
+      return `
+        <div class="host-card">
+          <div class="host-top">
+            <span class="host-name">${esc(m.nome)}</span>
+            ${stPill}
+          </div>
+          <div class="host-meta">
+            <span>IP: <code>${esc(m.host)}:${m.porta}</code></span>
+            <span>MAC: <code>${esc(m.mac)}</code></span>
+          </div>
+          <div class="perms">${perms}</div>
+        </div>`;
+    }).join('');
+
+    // Serviços
+    const isSqsOneshotOk = s => s.unit === 'alexa-sqs.service' && (
+      (s.active === 'inactive' && s.sub === 'dead') ||
+      (s.active === 'activating' && s.sub === 'start')
+    );
+    const ativos = d.servicos.filter(s => s.active === 'active' || isSqsOneshotOk(s)).length;
+    $('svcSummary').textContent = `${ativos}/${d.servicos.length} saudáveis`;
+    $('svcTbody').innerHTML = d.servicos.map(s => {
+      const oneshotPolling = s.unit === 'alexa-sqs.service' && s.active === 'activating' && s.sub === 'start';
+      const oneshotIdle = s.unit === 'alexa-sqs.service' && s.active === 'inactive' && s.sub === 'dead';
+      const cls = s.active === 'active' ? 'pill-ok' : (oneshotPolling ? 'pill-ok' : (oneshotIdle ? 'pill-info' : 'pill-err'));
+      const label = oneshotPolling ? 'consultando SQS' : (oneshotIdle ? 'pronto (timer)' : `${s.active} (${s.sub})`);
+      const detalhe = s.unit.endsWith('.timer')
+        ? (s.last_trigger ? `Último: ${s.last_trigger}` : (s.next_trigger ? `Próximo: ${s.next_trigger}` : 'Ativo'))
+        : (s.since ? `Desde: ${s.since}` : '-');
+      const bootLabel = (s.unit === 'alexa-sqs.service' && s.enabled === 'disabled') ? 'via timer' : s.enabled;
+      return `<tr>
+        <td><code>${esc(s.unit)}</code></td>
+        <td><span class="pill ${cls}">${esc(label)}</span></td>
+        <td>${esc(bootLabel)}</td>
+        <td>${s.memory_mib != null ? s.memory_mib + ' MiB' : '-'}</td>
+        <td class="kpi-sub">${esc(detalhe)}</td>
+      </tr>`;
+    }).join('');
+  } catch (err) {
+    console.error('overview:', err);
+  }
+}
+
+function renderAccessEvents() {
+  if (!lastAccessData) return;
+  const tipo = $('sshFilterTipo').value;
+  const q = $('sshSearch').value.trim().toLowerCase();
+  const filtered = (lastAccessData.eventos || []).filter(e => {
+    if (tipo !== 'all' && e.tipo !== tipo) return false;
+    if (q && !(`${e.ip} ${e.mensagem} ${e.ts}`.toLowerCase().includes(q))) return false;
+    return true;
+  });
+  if (!filtered.length) {
+    $('sshEventsList').innerHTML = '<div class="empty">Nenhum evento SSH encontrado com esse filtro.</div>';
+    return;
+  }
+  $('sshEventsList').innerHTML = filtered.map(e => {
+    const cls = e.tipo === 'falha' ? 'prio-err' : (e.tipo === 'aceito' ? '' : '');
+    const badge = e.tipo === 'aceito' ? 'pill-ok' : (e.tipo === 'falha' ? 'pill-err' : 'pill-info');
+    return `<div class="log-row">
+      <span class="log-ts">${esc(e.ts)}</span>
+      <span><span class="pill ${badge}">${esc(e.tipo.toUpperCase())}</span> <code>${esc(e.ip)}</code></span>
+      <span class="log-msg ${cls}">${esc(e.mensagem)}</span>
+    </div>`;
+  }).join('');
+}
+
+async function loadAccess() {
+  const d = await fetchJSON('/api/access?limit=120');
+  lastAccessData = d;
+  $('sshAceitos').textContent = `Aceitos: ${d.resumo.aceitos}`;
+  $('sshFalhas').textContent = `Falhas: ${d.resumo.falhas}`;
+  $('sshAtivas').textContent = `Sessões ativas: ${d.sessoes_ativas.length}`;
+  $('sshWhoList').innerHTML = d.sessoes_ativas.length
+    ? d.sessoes_ativas.map(l => `<li>${esc(l)}</li>`).join('')
+    : '<li>Nenhuma sessão interativa ativa</li>';
+  $('sshLastList').innerHTML = d.ultimos_logins.length
+    ? d.ultimos_logins.map(l => `<li>${esc(l)}</li>`).join('')
+    : '<li>Sem registros em wtmp</li>';
+  renderAccessEvents();
+}
+
+async function loadCommands() {
+  const d = await fetchJSON('/api/commands?limit=150');
+  $('dbIntegrity').className = 'pill ' + (d.ok ? 'pill-ok' : 'pill-err');
+  $('dbIntegrity').textContent = `Integridade: ${d.integrity || d.erro || 'erro'}`;
+  $('dbTotal').textContent = `Total: ${d.total} registros`;
+  const bd = Object.entries(d.por_status || {}).map(([k, v]) => `${k}: ${v}`).join(' · ');
+  $('dbStatusBreakdown').textContent = bd || 'Banco limpo e pronto para receber comandos';
+
+  if (!d.itens || !d.itens.length) {
+    $('cmdTbody').innerHTML = '<tr><td colspan="6" class="empty">Nenhum comando registrado ainda (banco zerado após limpeza).</td></tr>';
+    return;
+  }
+  $('cmdTbody').innerHTML = d.itens.map(c => {
+    const cls = c.status === 'CONCLUIDO' ? 'pill-ok' : (c.status === 'FALHOU' ? 'pill-err' : 'pill-warn');
+    return `<tr>
+      <td class="mono">${esc(c.recebido_em)}</td>
+      <td><strong>${esc(c.computador)}</strong></td>
+      <td>${esc(c.operacao)}</td>
+      <td><span class="pill ${cls}">${esc(c.status)}</span></td>
+      <td>${esc(c.resultado || '-')}</td>
+      <td class="mono">${esc(c.id)}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadLogs() {
+  const unit = $('logUnit').value;
+  const limit = $('logLimit').value;
+  const q = encodeURIComponent($('logSearch').value.trim());
+  const d = await fetchJSON(`/api/logs?unit=${encodeURIComponent(unit)}&limit=${limit}&q=${q}`);
+  lastLogsData = d;
+  if (!d.itens || !d.itens.length) {
+    $('svcLogsList').innerHTML = '<div class="empty">Nenhum log encontrado para os filtros selecionados.</div>';
+    return;
+  }
+  $('svcLogsList').innerHTML = d.itens.map(x => {
+    const cls = x.priority <= 3 ? 'prio-err' : (x.priority === 4 ? 'prio-warn' : '');
+    return `<div class="log-row">
+      <span class="log-ts">${esc(x.ts)}</span>
+      <span class="log-unit">${esc(x.unit)}</span>
+      <span class="log-msg ${cls}">${esc(x.message)}</span>
+    </div>`;
+  }).join('');
+}
+
+async function loadNetwork() {
+  const d = await fetchJSON('/api/network');
+  const s = d.tailscale_self || {};
+  const f = d.funnel || {};
+  $('tsSummary').innerHTML = `
+    <div>Host: <strong>${esc(s.hostname || '-')}</strong> · <span class="pill ${s.online ? 'pill-ok' : 'pill-err'}">${s.online ? 'CONECTADO' : 'OFFLINE'}</span></div>
+    <div class="kpi-sub">DNS: <code>${esc(s.dns || '-')}</code></div>
+    <div class="kpi-sub">IPs: <code>${esc((s.ips || []).join(', '))}</code></div>
+    <div style="margin-top:8px;">Funnel: <span class="pill ${f.ativo ? 'pill-ok' : 'pill-warn'}">${f.ativo ? 'ATIVO' : 'INATIVO'}</span> <code>${esc(f.url)} → ${esc(f.destino)}</code></div>
+  `;
+  $('ifaceList').innerHTML = (d.interfaces || []).map(i => `
+    <div style="margin-bottom:6px;">
+      <strong>${esc(i.name)}</strong> <span class="pill ${i.state === 'UP' ? 'pill-ok' : 'pill-info'}">${esc(i.state)}</span>
+      <code>${esc((i.ipv4 || []).join(', ') || '-')}</code>
+      <span class="kpi-sub">MAC ${esc(i.mac)}</span>
+    </div>
+  `).join('') || '-';
+
+  $('tsPeersTbody').innerHTML = (d.tailscale_peers || []).map(p => `
+    <tr>
+      <td><strong>${esc(p.hostname)}</strong></td>
+      <td class="mono">${esc((p.ips || []).join(', '))}</td>
+      <td>${esc(p.os)}</td>
+      <td><span class="pill ${p.online ? 'pill-ok' : 'pill-warn'}">${p.online ? 'Online' : 'Offline'}</span></td>
+    </tr>
+  `).join('') || '<tr><td colspan="4" class="empty">Sem peers</td></tr>';
+
+  $('portsTbody').innerHTML = (d.portas_escuta || []).map(p => `
+    <tr><td class="mono">${esc(p.local)}</td><td><code>${esc(p.processo)}</code></td></tr>
+  `).join('') || '<tr><td colspan="2" class="empty">-</td></tr>';
+
+  $('arpTbody').innerHTML = (d.vizinhos_lan || []).map(v => `
+    <tr>
+      <td class="mono">${esc(v.ip)}</td>
+      <td class="mono">${esc(v.mac)}</td>
+      <td>${esc(v.dev)}</td>
+      <td><span class="pill ${v.state === 'REACHABLE' ? 'pill-ok' : 'pill-info'}">${esc(v.state)}</span></td>
+    </tr>
+  `).join('') || '<tr><td colspan="4" class="empty">Sem vizinhos no cache ARP</td></tr>';
+
+  $('journalDiskInfo').textContent = d.journal_disk || '';
+}
+
+async function loadActiveTab() {
+  try {
+    if (activeTab === 'access') await loadAccess();
+    else if (activeTab === 'commands') await loadCommands();
+    else if (activeTab === 'logs') await loadLogs();
+    else if (activeTab === 'network') await loadNetwork();
+  } catch (err) {
+    console.error('tab:', err);
+  }
+}
+
+async function refreshAll() {
+  await Promise.all([loadOverview(), loadActiveTab()]);
+}
+
+function setupTimer() {
+  if (refreshTimer) clearInterval(refreshTimer);
+  const ms = Number($('refreshRate').value);
+  if (ms > 0) refreshTimer = setInterval(refreshAll, ms);
+}
+
+$('refreshRate').addEventListener('change', setupTimer);
+$('btnRefresh').addEventListener('click', refreshAll);
+$('sshFilterTipo').addEventListener('change', renderAccessEvents);
+$('sshSearch').addEventListener('input', renderAccessEvents);
+$('logUnit').addEventListener('change', loadLogs);
+$('logLimit').addEventListener('change', loadLogs);
+$('btnLogSearch').addEventListener('click', loadLogs);
+$('logSearch').addEventListener('keydown', e => { if (e.key === 'Enter') loadLogs(); });
+$('btnLogExport').addEventListener('click', () => {
+  if (!lastLogsData || !lastLogsData.itens) return;
+  const txt = lastLogsData.itens.map(x => `${x.ts} [${x.unit}] ${x.message}`).join('\n');
+  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `controller-logs-${lastLogsData.unit}-${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.txt`;
+  a.click();
+});
+
+refreshAll();
+setupTimer();
+
+// ===== MATRIX ASCII ENGINE (SAO BENTO) =====
+const SAO_BENTO_ASCII = ["                                                                                                    ", "                                             .::::::...                                             ", "                                         .-++==-:::.......                                          ", "                                      .=**+=::::--:.      ....                                      ", "                                    -*@@+----------...       .::.                                   ", "                                  +%%%#====----==--..          .--.                                 ", "                                :##+=--++----=*%%=-:.   ..       :+-                                ", "                               -#=:#--+=--:-*%%*+=::...   .        ++                               ", "                              -#:.+#:++----+=:        ... ..    .   +=                              ", "                             .#: :@++*=---:   :-=====-:....::.   :   *:                             ", "                             ++  %#*#=:.  :=#%%@@@@@@@%*=:. ::-. ::  -*                             ", "                            -%. +@#+.  .-*%@@@@@@%@@@@%%%*=:. .:. -. .+-                            ", "                            %= .@#:   -+#%@@@%%%@@@@@%%%%**=-.   .:=  .+.                           ", "                           **. #+    :#@@@@@@@@@*@@@@@@@%%@#+:    :*-  :+                           ", "                          -%: =-    :**+++++==++=%##%+++++++==:    :*.  =-                          ", "                          %+..-  . .===-:::     *#%+.   .:::-..  .. :=   +                          ", "                         -%:..:  . -++-:=-:-=:-:*@@- .:--::-...  ..  :   -:                         ", "                         *+.. :.  .*#**#%#*+-=%%%@@= :=*%*+-. ::  . ::.  .:                         ", "                        .%-. .:..::#%@@@@%#+*%@@%@@= :=#%%#+=*#=. . :=.   -.                        ", "                        =#:..:: .-.+%@@@@@%@@@@@%@@- :+%@@@@@@#-  : .+    :=                        ", "                       -#=..:--  :-.=*%%%@@@@*%@%@@#.:=%@@@##+:  .. .=    .-=                       ", "                      -#*-:.:--  -+:---=#@@%+=**%@@#.- -#@%+.   .:.  -    . +:                      ", "                      %+=-::-+: .-*==+++%@#+#%+-::.   .*++#=..: .=.  :      .*.                     ", "                     *%:=-::==   .+*===*%*+%@@@@#::-=+#**=--.:.:=-.  :.      :+                     ", "                    =@-:+-:--.   .+##===*%@#+++--:=-==++*%=:.--=+-..  .       -=                    ", "                   :@* -+:=-.  .:*#%#*==%%=..-=+++==-.. .+#+.-+++=:.   .  .    +:                   ", "                   ++- =*++.   .:=##%#+*#= .*@%*+++++=-- :*=.:---=::   .. ..   :*                   ", "                   -.: +%*.      :+#%#%%+::-*#*#%**%#+--::+##+=::..     ....   .*                   ", "                     :.*#       .+==+%%=:=**+%@###**#+:-++=+**+:::...    .:.   -:                   ", "                   :. .+:       :-*#+#=+%%#%*%%@@@%%#*=+#**+=-+.:--.      .:  .:.                   ", "                 .=#: .+        ::+*#+*%%%%@%@##%%#%#*%%#%#+-:: :-:.       =. . =*.                 ", "               -*%*:.  -     .: .:=-%#+*@#@%%@%*++-=+%%@#%@:.-::.:.   .:   :-    =+*-               ", "              .+::-+-. :.     .:..-*%***##@@*#%#*: -##%%+%=.=*==::   ..  . :-     .-+.              ", "           .-+##=:  :--..  ...  ::++=#@****@%+=#*-.+#+@+:#.=*#+:--.    .:::-        .---:           ", "        -+#%@@%+=--   ::....:::. :=.+%##%*%+%%+*+-=#*#%#=###%*-.::.   .:---           .:-++-.       ", "     :*%@@@%+---:=-.    ...:--::....+-*##@++%@**=.*+=@%%%#*%+*-:.   ...::.                :=+*=.    ", "   -*@@#+=*-:=--:++.  .         ....+:++%+*#%*--.:=+=***@%-=--==-.  ..                       .+#=   ", "  =@=+*::--:=+:-:#*:  :-          .-:-+++:%#*:=--..:=-=##+-:-=::::                            .:+*  ", " +@@=.=------:.::#+:. :-..:    ....  :=-+=+##*-++  ::-*#*.:-*... .                            .  =+.", "**%=:-.-::---:.:-=-::..-:.-  .      .=..=:-**+-=-..::++-*--==:.                                   -+", "-=#:---. .--:...--::-..:-.=:  ::   ... .:.-*=:::. ....==++=:.:                   .                ..", " ++:::-:  +=:...---.-::--:+=  .::.  ::  . --.  .       =+*.                .    ...               . ", ".=-:..-:. -+..  ---..-:--:+*:  .-:. .-:.  .:     .. .. .--         .      ..     ..     .           ", ".--. .-:   -..  ---..:---:=#-.  :--:.:-:.        -=               .      .:.    ..     ..   ..      ", " :-:  :-.  :.   :--. .-----==:   :--::--:...    :*#:             ..     .-:.    .     :.    .:      ", " :-:  .:.  .:   .::   :--:::--.  .:--::---:::----#%:::-.       ...      :-:.    .     :.    :.      ", " ....   .   .   .::   ::--:::-:   ..:--------%%**%%*++*- .   ..:.      .::.           .     :.      ", "                 ..   ...:::::-.   ...::-::::::..#* ... .   .::.       .::.           .    ..       ", "                 ..    ...  .:::    ....:::::----*+..:..   .::.        ...                          ", "                        ..   ..:.    .   ...::::-++....   ...          .                            ", "                               .:           ...:-+*-.... ..                                         ", "                                ..             .::: ..                                              "];
+const SAO_BENTO_LEVELS = ["0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "0000000000000000000000000000000000000000000001222222111000000000000000000000000000000000000000000000", "0000000000000000000000000000000000000000013554432221111111000000000000000000000000000000000000000000", "0000000000000000000000000000000000000014665422223321000000111100000000000000000000000000000000000000", "0000000000000000000000000000000000003699533333333331110000000122100000000000000000000000000000000000", "0000000000000000000000000000000000588874444333344331100000000001331000000000000000000000000000000000", "0000000000000000000000000000000027754335533334688432100011000000025300000000000000000000000000000000", "0000000000000000000000000000000374273354332368865422111000100000000550000000000000000000000000000000", "0000000000000000000000000000003721572553333542000000001110110000100054000000000000000000000000000000", "0000000000000000000000000000017202955643332000234444432111122100020006200000000000000000000000000000", "0000000000000000000000000000055008767421002478899999998642102231022003600000000000000000000000000000", "0000000000000000000000000000381059751001368999999899998886421012103101530000000000000000000000000000", "0000000000000000000000000000840197200035789998889999988886643100012400151000000000000000000000000000", "0000000000000000000000000006610750000279999999996999999988975200002630025000000000000000000000000000", "0000000000000000000000000038204300002665555544554877855555554420000261004300000000000000000000000000", "0000000000000000000000000085113001014443222000006785100012223110011024000500000000000000000000000000", "0000000000000000000000000382112001035532432342326993012332231110011002000320000000000000000000000000", "0000000000000000000000000651102100167667876534888994024686531022001022100120000000000000000000000000", "0000000000000000000000001831012112278999987568998994024788754674101024100031000000000000000000000000", "0000000000000000000000004721122013158999998999998993025899999973002015000024000000000000000000000000", "0000000000000000000000037411233002314688899996898997124899977520011014000013400000000000000000000000", "0000000000000000000000376321233003523334799854668997130379851000121003000010520000000000000000000000", "0000000000000000000000854322352013644555897578532210001655741120141002000000161000000000000000000000", "0000000000000000000006824322440001564446865899997223457664331212431002100000025000000000000000000000", "0000000000000000000049325323310001577444689755533243445568421334531100100000003400000000000000000000", "0000000000000000000296035243100126787644884113455544311015751355542100010010000520000000000000000000", "0000000000000000000553046551000124778756740169865555543302641233342200011011000260000000000000000000", "0000000000000000000312058610000002578788522367678668753322577542211000001111000160000000000000000000", "0000000000000000000002167000000015445884246658977766752355456652221110000121000320000000000000000000", "0000000000000000000210152000000023675745887868899988764576654351233100000012001210000000000000000000", "0000000000000000014720150000000022567568888989778878768878753220232100000004101046100000000000000000", "0000000000000003686210030000012012438756979889865534588978921322121000120002300004563000000000000000", "0000000000000015223531021000001211368666779967876203778858414644220001100102300000135100000000000000", "0000000000013577420023311001110022554796666985476315759527146752331000012223000000001333200000000000", "0000000035789985433000221111222102415877868588565347678747778631221000123330000000000012355310000000", "0000026899985333243100001112332211115367795589664165498887685632100011122100000000000000002456410000", "0003699754632433255100100000000011115255856786331245466698343344310011000000000000000000000001574000", "0049456223324523276200230000000000132355528762433112434775323422220000000000000000000000000000125600", "0599414333333212275210231120000111100243545776355002236761236111010000000000000000000000000000100451", "6684231322333212343221132130010000001411423665343112255363344210000000000000000000000000000000000035", "3472333101332111332231123142002200011101213642221011114455421200000000000000000001000000000000000011", "0552223200542111333132233254001221002200103310010000000456100000000000000001000011100000000000000010", "1432113210351100333113233256200132101321001200000110110133000000000100000011000001100000100000000000", "1331013200031100333112333247310023321232100000000340000000000000001000000121000011000001100011000000", "0232002310021000233101333334420002332233211100002672000000000000011000001321000010000021000012000000", "0232001210012000122000233222331001233223332223333782223100000001110000002321000010000021000021000000", "0111100010001000122000223322232000112333333338866886556301000112100000012210000000000010000021000000", "0000000000000000011000111222223100011122322222211760111010001221000000012210000000000010000110000000", "0000000000000000011000011100122200001111222223333651121100012210000000011100000000000000000000000000", "0000000000000000000000001100011210000100011122223551111000111000000000010000000000000000000000000000", "0000000000000000000000000000000120000000000011123563111101100000000000000000000000000000000000000000", "0000000000000000000000000000000011000000000000012220110000000000000000000000000000000000000000000000"];
+const MATRIX_GLYPHS = '01@#%&*+=-:.CSMLNDSMD';
+const GREEN_PALETTE = [
+  'rgba(0,0,0,0)',
+  '#063814',
+  '#0a521f',
+  '#0f702b',
+  '#149138',
+  '#19b848',
+  '#1edf58',
+  '#39ff75',
+  '#82ffaa',
+  '#d2ffe2'
+];
+
+let matrixRaf = null;
+let matrixActive = false;
+
+function startMatrixSplash() {
+  const splash = $('matrixSplash');
+  const canvas = $('matrixCanvas');
+  const ctx = canvas.getContext('2d');
+  splash.classList.remove('hidden');
+  matrixActive = true;
+
+  const rows = SAO_BENTO_ASCII.length;
+  const cols = SAO_BENTO_ASCII[0].length;
+  let w, h, fontSize, cellW, cellH, offX, offY, rainCols, drops;
+  const startTime = performance.now();
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const hudReserve = 165;
+    const availH = Math.max(220, h - hudReserve);
+    const availW = Math.max(280, w - 28);
+    cellH = Math.max(7, Math.min(15, Math.floor(availH / rows)));
+    cellW = Math.max(4.5, Math.min(cellH * 0.62, availW / cols));
+    fontSize = Math.max(7, Math.floor(cellH * 0.96));
+
+    const artW = cols * cellW;
+    const artH = rows * cellH;
+    offX = Math.floor((w - artW) / 2);
+    offY = Math.max(12, Math.floor((availH - artH) / 2));
+
+    const rainStep = Math.max(11, Math.floor(cellW * 1.4));
+    rainCols = Math.ceil(w / rainStep);
+    drops = Array.from({ length: rainCols }, () => ({
+      x: 0,
+      y: Math.random() * -40,
+      speed: 0.35 + Math.random() * 0.75,
+      step: rainStep
+    }));
+    drops.forEach((d, i) => d.x = i * rainStep);
+    ctx.fillStyle = '#020603';
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+
+  let lastFrame = 0;
+  function frame(now) {
+    if (!matrixActive) {
+      window.removeEventListener('resize', resize);
+      return;
+    }
+    matrixRaf = requestAnimationFrame(frame);
+    if (now - lastFrame < 42) return;
+    lastFrame = now;
+
+    ctx.fillStyle = 'rgba(2, 6, 3, 0.24)';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.font = `bold ${Math.max(11, fontSize)}px ui-monospace, SFMono-Regular, Consolas, monospace`;
+    for (const d of drops) {
+      const ch = MATRIX_GLYPHS[(Math.random() * MATRIX_GLYPHS.length) | 0];
+      const py = d.y * (fontSize + 2);
+      ctx.fillStyle = Math.random() > 0.92 ? '#b8ffd2' : 'rgba(0, 210, 82, 0.42)';
+      ctx.fillText(ch, d.x, py);
+      d.y += d.speed;
+      if (py > h + 40 && Math.random() > 0.96) d.y = -Math.random() * 20;
+    }
+
+    const elapsed = (now - startTime) / 1000;
+    const revealRow = Math.min(rows, Math.floor(elapsed * 38));
+    ctx.font = `bold ${fontSize}px ui-monospace, SFMono-Regular, Consolas, monospace`;
+
+    for (let r = 0; r < revealRow; r++) {
+      const line = SAO_BENTO_ASCII[r];
+      const lvls = SAO_BENTO_LEVELS[r];
+      const py = offY + r * cellH + cellH;
+      for (let c = 0; c < cols; c++) {
+        const lvl = lvls.charCodeAt(c) - 48;
+        if (lvl <= 0) continue;
+        const px = offX + c * cellW;
+        const shimmer = Math.random() > 0.985;
+        const ch = shimmer ? MATRIX_GLYPHS[(Math.random() * MATRIX_GLYPHS.length) | 0] : line[c];
+        ctx.fillStyle = shimmer ? '#e6fff0' : GREEN_PALETTE[lvl];
+        ctx.fillText(ch, px, py);
+      }
+    }
+  }
+
+  if (matrixRaf) cancelAnimationFrame(matrixRaf);
+  matrixRaf = requestAnimationFrame(frame);
+}
+
+function closeMatrixSplash(useMatrixTheme = false) {
+  matrixActive = false;
+  if (matrixRaf) cancelAnimationFrame(matrixRaf);
+  $('matrixSplash').classList.add('hidden');
+  if (useMatrixTheme) applyTheme('matrix');
+}
+
+$('btnEnterPanel').addEventListener('click', () => closeMatrixSplash(false));
+$('btnEnterMatrix').addEventListener('click', () => closeMatrixSplash(true));
+$('btnMatrixReplay').addEventListener('click', startMatrixSplash);
+document.addEventListener('keydown', e => {
+  if (matrixActive && (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ')) {
+    e.preventDefault();
+    closeMatrixSplash(false);
+  }
+});
+
+startMatrixSplash();
+
 </script>
-</body></html>
+</body>
+</html>

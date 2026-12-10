@@ -1,0 +1,14 @@
+# /etc/systemd/system/telegram-bot.service
+[Unit]
+Description=Rede Bento - Telegram Power & Status Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/telegram-bot.env
+ExecStart=/usr/bin/python3 /usr/local/bin/telegram-bot.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

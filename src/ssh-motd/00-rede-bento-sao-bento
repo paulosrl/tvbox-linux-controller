@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Rede Bento - Boas-vindas SSH estilo Matrix ASCII (homenagem a Sao Bento)
+G='\033[1;38;5;46m'
+D='\033[38;5;34m'
+L='\033[38;5;120m'
+R='\033[0m'
+
+[ -r /etc/rede-bento/sao-bento-matrix.ascii ] && cat /etc/rede-bento/sao-bento-matrix.ascii
+
+UPTIME_STR="$(uptime -p 2>/dev/null | sed 's/^up //')"
+TEMP_RAW="$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0)"
+TEMP_C="$(awk -v t="$TEMP_RAW" 'BEGIN{printf "%.1f", t/1000}')"
+RAM_STR="$(free -m | awk '/^Mem:/{printf "%d/%d MiB", $3, $2}')"
+DISK_STR="$(df -h / | awk 'NR==2{printf "%s/%s (%s)", $3, $2, $5}')"
+LAN_IP="$(ip -4 -o addr show eth0 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -n1)"
+
+SVC_OK=0
+for s in telegram-bot.service alexa-status-api.service alexa-sqs.timer tailscaled.service admin-panel.service; do
+  systemctl is-active --quiet "$s" 2>/dev/null && SVC_OK=$((SVC_OK + 1))
+done
+
+printf "%b+------------------------------------------------------------------------+%b\n" "$D" "$R"
+printf "%b|%b  %bREDE BENTO%b  ::  %bCRUX SACRA SIT MIHI LUX  ::  NON DRACO SIT MIHI DUX%b   %b|%b\n" "$D" "$R" "$G" "$R" "$L" "$R" "$D" "$R"
+printf "%b+------------------------------------------------------------------------+%b\n" "$D" "$R"
+printf "%b|%b  Host: %b%-11s%b LAN: %b%-15s%b                           %b|%b\n" "$D" "$R" "$G" "$(hostname)" "$R" "$L" "${LAN_IP:-192.0.2.10}" "$R" "$D" "$R"
+printf "%b|%b  Temp: %b%5s C%b     RAM: %b%-15s%b eMMC: %b%-18s%b %b|%b\n" "$D" "$R" "$G" "$TEMP_C" "$R" "$L" "$RAM_STR" "$R" "$L" "$DISK_STR" "$R" "$D" "$R"
+printf "%b|%b  Uptime: %b%-29s%b Servicos: %b%d/5 ativos%b          %b|%b\n" "$D" "$R" "$L" "${UPTIME_STR:-n/a}" "$R" "$G" "$SVC_OK" "$R" "$D" "$R"
+printf "%b|%b  Painel LAN: %bhttp://%s:8780%b                                   %b|%b\n" "$D" "$R" "$G" "${LAN_IP:-192.0.2.10}" "$R" "$D" "$R"
+printf "%b+------------------------------------------------------------------------+%b\n\n" "$D" "$R"

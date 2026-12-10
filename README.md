@@ -73,10 +73,27 @@ Turn an always-on low-power ARM64 TV Box running Debian Linux into a local netwo
 
 ![LAN-only admin dashboard - Light theme](images/dashboard-light.jpg)
 
+### Telegram Bot Interface (Mobile Remote Control)
+<img src="images/telegram-bot.jpg" alt="Telegram bot remote control interface" width="320">
+
 ### Controller Hardware
 ![ARM64 TV Box Controller hardware (2 GB RAM, 16 GB eMMC, Ethernet & UPDATE/RESET pins)](images/controller-hardware.jpg)
 
 *(All screenshots and photos are sanitized with RFC 5737 / RFC 7042 documentation IPs/MACs and redacted labels — zero real network data exposed. See [`images/README.md`](images/README.md).)*
+
+---
+
+## Repository Structure (Complete Codebase)
+
+- `src/controller-scripts/` — Wake-on-LAN and SSH control scripts (`wake-desktop.sh`, `desktop-control.sh`, `wake-server.sh`, `status-server.sh`, `reboot-server.sh`, `shutdown-server.sh`)
+- `src/telegram-bot/` — Standalone Python 3 stdlib Telegram bot (`bot.py`) with authorized user ID and inline confirmations
+- `src/alexa-status-api/` — Hardened local HTTP status API (`server.py`, Bearer 256-bit, rate limit, 5 s timeout)
+- `src/alexa-sqs/` — Signed SQS command consumer, HMAC-SHA256 verifier, and SQLite state machine (`consumer.py`, `autorizacao.py`, `controle.py`, `controle_real.py`, `estados.py`)
+- `src/aws/` — AWS Lambda Python 3.13 handler (`lambda_function.py`) and Alexa Custom Skill model (`interaction-model.json`)
+- `src/admin-panel/` — Full LAN-only read-only Web Admin & Telemetry UI (`server.py` + `index.html` with Matrix pure-ASCII Saint Benedict entry screen, 3 themes, SVG charts, SSH/SQLite/journalctl/network tabs)
+- `src/ssh-motd/` — Matrix pure-ASCII Saint Benedict interactive SSH welcome (`sao-bento-matrix.ascii` + `00-rede-bento-sao-bento`)
+- `config/` — `.example` templates for permissions, `.env`, AWS credentials, IAM least-privilege policies, SSH banner drop-in, and all `systemd` units
+- `scripts/audit-public.py` — Automated pre-push secret and private-IP scanner
 
 ---
 

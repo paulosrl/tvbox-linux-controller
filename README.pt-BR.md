@@ -73,10 +73,27 @@ Transforme uma TV Box ARM64 de baixo consumo rodando Debian Linux em um controla
 
 ![Painel web administrativo LAN - Tema Claro](images/dashboard-light.jpg)
 
+### Interface do Bot Telegram (Controle Remoto no Celular)
+<img src="images/telegram-bot.jpg" alt="Interface do bot Telegram para controle remoto" width="320">
+
 ### Hardware do Controlador
 ![Hardware do controlador ARM64 (2 GB RAM, 16 GB eMMC, Ethernet e botões UPDATE/RESET)](images/controller-hardware.jpg)
 
 *(Todas as capturas e fotos foram sanitizadas com IPs/MACs fictícios de documentação RFC 5737 / RFC 7042 e etiquetas removidas — nenhum dado real da rede exposto. Consulte [`images/README.md`](images/README.md).)*
+
+---
+
+## Estrutura do Repositório (Código Completo)
+
+- `src/controller-scripts/` — Scripts de Wake-on-LAN e SSH (`wake-desktop.sh`, `desktop-control.sh`, `wake-server.sh`, `status-server.sh`, `reboot-server.sh`, `shutdown-server.sh`)
+- `src/telegram-bot/` — Bot Telegram em biblioteca padrão Python 3 (`bot.py`) com restrição por ID autorizado e confirmações inline
+- `src/alexa-status-api/` — API HTTP local de status endurecida (`server.py`, Bearer 256 bits, rate limit, timeout de 5 s)
+- `src/alexa-sqs/` — Consumidor SQS assinado, validador HMAC-SHA256 e máquina de estados SQLite (`consumer.py`, `autorizacao.py`, `controle.py`, `controle_real.py`, `estados.py`)
+- `src/aws/` — Função AWS Lambda Python 3.13 (`lambda_function.py`) e modelo da Skill Alexa (`interaction-model.json`)
+- `src/admin-panel/` — Painel Web Administrativo & Telemetria completo somente LAN (`server.py` + `index.html` com abertura Matrix ASCII de São Bento, 3 temas, gráficos SVG e abas SSH/SQLite/journalctl/rede)
+- `src/ssh-motd/` — Boas-vindas interativas SSH Matrix em ASCII puro de São Bento (`sao-bento-matrix.ascii` + `00-rede-bento-sao-bento`)
+- `config/` — Modelos `.example` para permissões, `.env`, credenciais AWS, políticas IAM de menor privilégio, drop-in SSH e todas as unidades `systemd`
+- `scripts/audit-public.py` — Auditor automatizado pré-push contra segredos e IPs privados
 
 ---
 

@@ -1,0 +1,3 @@
+# /etc/ssh/sshd_config.d/99-rede-bento.conf
+# Disables default pre-auth banner so interactive logins cleanly display the Matrix ASCII MOTD
+Banner none
