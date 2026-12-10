@@ -10,6 +10,8 @@ Transforme uma TV Box ARM64 de baixo consumo rodando Debian Linux em um controla
 
 ## Arquitetura
 
+![Rede Bento — Arquitetura do TV Box Linux Controller](images/architecture-diagram.jpg)
+
 ```text
 [Echo / Alexa clássica] ──► [Skill Alexa Custom] ──► [AWS Lambda (Python 3.13)]
                                                            │

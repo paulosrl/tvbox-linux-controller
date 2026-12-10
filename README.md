@@ -10,6 +10,8 @@ Turn an always-on low-power ARM64 TV Box running Debian Linux into a local netwo
 
 ## Architecture
 
+![Rede Bento — TV Box Linux Controller Architecture](images/architecture-diagram.jpg)
+
 ```text
 [Voice Device (Classic Alexa)] ──► [Alexa Custom Skill] ──► [AWS Lambda (Python 3.13)]
                                                                  │
