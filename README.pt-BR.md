@@ -61,6 +61,9 @@ Transforme uma TV Box ARM64 de baixo consumo rodando Debian Linux em um controla
 ### Tela de Entrada Matrix em ASCII Puro (Homenagem a São Bento · *Rede Bento*)
 ![Tela de entrada animada Matrix em ASCII puro com o retrato de São Bento (Crux Sacra Sit Mihi Lux)](images/matrix-ascii-splash.jpg)
 
+### Login Interativo SSH — MOTD Matrix em ASCII Puro (*Rede Bento*)
+![Banner SSH interativo Matrix em ASCII puro com o retrato de São Bento](images/ssh-matrix-motd.jpg)
+
 ### Painel Web Administrativo e Telemetria somente LAN (3 Temas: Matrix · Escuro · Claro)
 ![Painel web administrativo LAN - Tema Matrix](images/dashboard-matrix.jpg)
 

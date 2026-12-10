@@ -61,6 +61,9 @@ Turn an always-on low-power ARM64 TV Box running Debian Linux into a local netwo
 ### Matrix ASCII Entry Screen (Homage to Saint Benedict · *Rede Bento*)
 ![Animated Matrix pure-ASCII entry screen featuring Saint Benedict (Crux Sacra Sit Mihi Lux)](images/matrix-ascii-splash.jpg)
 
+### Interactive SSH Login MOTD (Matrix Pure-ASCII · *Rede Bento*)
+![SSH interactive Matrix pure-ASCII MOTD banner featuring Saint Benedict](images/ssh-matrix-motd.jpg)
+
 ### LAN-Only Admin & Telemetry Dashboard (3 Themes: Matrix · Dark · Light)
 ![LAN-only admin dashboard - Matrix theme](images/dashboard-matrix.jpg)
 
