@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transformei uma TV Box parada em um controlador Linux com Alexa, AWS, Telegram e painel Matrix</title>
+<style>
+  :root { --bg:#ffffff; --fg:#242424; --muted:#6b6b6b; --line:#e6e6e6; --code:#f4f4f4; --accent:#1a8917; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:19px/1.68 Georgia, Cambria, "Times New Roman", Times, serif; }
+  .helper-bar {
+    position:sticky; top:0; z-index:20;
+    background:#0f172a; color:#f8fafc;
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    padding:10px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    border-bottom:1px solid #334155;
+  }
+  .helper-bar .actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .helper-bar button, .helper-bar a {
+    border:1px solid #475569; background:#1e293b; color:#f8fafc;
+    border-radius:8px; padding:7px 12px; font-weight:600; font-size:13px; cursor:pointer; text-decoration:none;
+  }
+  .helper-bar button.primary { background:#16a34a; border-color:#16a34a; color:#fff; }
+  .helper-bar button:hover, .helper-bar a:hover { filter:brightness(1.12); }
+  #copyMsg { color:#4ade80; font-weight:700; font-size:13px; }
+  article { max-width:720px; margin:42px auto 90px; padding:0 20px; }
+  h1 { font:800 38px/1.18 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; letter-spacing:-.02em; margin:0 0 14px; }
+  .subtitle { font:400 21px/1.42 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--muted); margin:0 0 28px; }
+  h2 { font:700 25px/1.28 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; margin:44px 0 14px; letter-spacing:-.01em; }
+  h3 { font:700 20px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; margin:28px 0 10px; }
+  p { margin:0 0 20px; }
+  ul, ol { margin:0 0 22px; padding-left:26px; }
+  li { margin:8px 0; }
+  blockquote {
+    margin:28px 0; padding:4px 0 4px 22px;
+    border-left:3px solid #242424; color:#2f2f2f;
+    font-style:italic; font-size:21px; line-height:1.52;
+  }
+  figure { margin:30px 0; text-align:center; }
+  figure img { max-width:100%; height:auto; border-radius:8px; box-shadow:0 8px 26px rgba(0,0,0,.12); }
+  figure.narrow img { max-width:340px; }
+  figcaption { font:400 14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--muted); margin-top:10px; }
+  pre {
+    background:var(--code); border:1px solid var(--line); border-radius:6px;
+    padding:16px 18px; overflow:auto; font:14.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; margin:22px 0;
+  }
+  code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; background:var(--code); padding:2px 5px; border-radius:4px; font-size:.86em; }
+  pre code { background:none; padding:0; font-size:inherit; }
+  hr { border:0; text-align:center; margin:38px 0; }
+  hr::before { content:"•  •  •"; color:var(--muted); letter-spacing:.5em; font-size:15px; }
+  a { color:var(--accent); }
+  .tags { margin-top:42px; padding-top:20px; border-top:1px solid var(--line); font:14px/1.5 system-ui,sans-serif; color:var(--muted); }
+  .tag { display:inline-block; background:#f2f2f2; color:#242424; padding:5px 12px; border-radius:999px; margin:4px 6px 4px 0; }
+  @media print { .helper-bar { display:none; } article { margin:0 auto; } }
+</style>
+</head>
+<body>
+
+<div class="helper-bar" data-no-copy="true">
+  <div><strong>Pronto para o Medium (PT-BR)</strong> · Todas as 6 imagens sanitizadas já posicionadas</div>
+  <div class="actions">
+    <button class="primary" id="btnCopyMedium" type="button">Copiar artigo para colar no Medium</button>
+    <a href="https://medium.com/new-story" target="_blank" rel="noopener">Abrir Medium (New Story)</a>
+    <a href="medium-en.html">Versão EN</a>
+    <span id="copyMsg"></span>
+  </div>
+</div>
+
+<article id="mediumArticle">
+  <h1>Transformei uma TV Box parada em um controlador Linux com Alexa, AWS, Telegram e painel Matrix — sem abrir uma única porta no roteador</h1>
+  <p class="subtitle">Como reaproveitei um hardware ARM64 de 4 watts com Debian 13, Wake-on-LAN, SSH endurecido, AWS Lambda + SQS + HMAC-SHA256 e Tailscale Funnel para ligar, desligar e monitorar minhas máquinas por voz e celular — com custo zero na nuvem.</p>
+
+  <figure>
+    <img src="../../images/architecture-diagram.jpg" data-gh-src="https://raw.githubusercontent.com/paulosrl/tvbox-linux-controller/main/images/architecture-diagram.jpg" alt="Arquitetura Rede Bento — TV Box Linux Controller">
+    <figcaption>Arquitetura completa do projeto Rede Bento / TV Box Linux Controller: voz, chat e observabilidade LAN sem port forwarding.</figcaption>
+  </figure>
+
+  <p>Quase todo mundo que mexe com tecnologia tem uma gaveta cheia de eletrônicos encostados. No meu caso, era uma TV Box ARM64 parada (Amlogic S905X4, 2 GB de RAM, 16 GB de eMMC) com um Android antigo que não servia mais para nada.</p>
+  <p>Ao mesmo tempo, eu tinha um problema bem prático em casa: queria <strong>ligar, desligar, reiniciar e consultar o status</strong> do meu desktop Windows e do meu servidor Linux à distância — pelo celular (Telegram) e por voz (Amazon Alexa) — <strong>sem deixar as máquinas ligadas 24/7</strong> e <strong>sem abrir nenhuma porta no roteador doméstico</strong>.</p>
+  <p>A solução óbvia seria comprar um Raspberry Pi ou assinar algum serviço pago. Em vez disso, decidi transformar aquela TV Box esquecida em um controlador Linux dedicado — batizado de <strong>Rede Bento</strong>, em homenagem a São Bento.</p>
+  <p>Neste artigo, compartilho a arquitetura final, as decisões de segurança, os números reais em produção e <strong>os bugs reais que só aparecem fora do simulador</strong> (incluindo uma armadilha curiosa da Alexa+ que quase me fez perder horas).</p>
+
+  <blockquote><strong>Escopo estrito por segurança:</strong> o controlador gerencia apenas energia e disponibilidade (TCP/SSH) das máquinas autorizadas. Ele nunca acessa, lista ou inspeciona arquivos, aplicações ou bancos de dados internos dos hosts controlados. O único banco do projeto é um SQLite local na própria TV Box.</blockquote>
+
+  <hr>
+
+  <h2>1. Do e-lixo ao Debian 13 no eMMC em 5,5 segundos</h2>
+  <p>Antes de encostar em qualquer partição, a primeira regra de ouro em hardware embarcado é garantir volta atrás: fiz um backup integral (<code>dd</code> + <code>gzip</code>) da memória eMMC original e validei o hash <strong>SHA-256</strong> do conteúdo descompactado fora da box.</p>
+
+  <figure>
+    <img src="../../images/controller-hardware.jpg" data-gh-src="https://raw.githubusercontent.com/paulosrl/tvbox-linux-controller/main/images/controller-hardware.jpg" alt="Hardware ARM64 Amlogic S905X4 conectado via Ethernet">
+    <figcaption>Hardware ARM64 (Amlogic S905X4, 2 GB RAM, 16 GB eMMC) conectado via Ethernet cabeado 24/7.</figcaption>
+  </figure>
+
+  <p>Com o backup salvo e verificado, removi o Android antigo e instalei o <strong>Debian 13 (Trixie, ARM64)</strong> diretamente no eMMC interno usando os scripts comunitários de boot (<code>github.com/gabclima/b13</code>). O resultado surpreendeu pela leveza:</p>
+  <ul>
+    <li><strong>Tempo de boot autônomo pelo eMMC:</strong> ~<strong>5,5 segundos</strong> (<code>systemd-analyze</code>).</li>
+    <li><strong>Consumo de RAM em operação completa (7 serviços ativos):</strong> <strong>~275 MiB</strong> de 1,9 GiB.</li>
+    <li><strong>Armazenamento ocupado:</strong> <strong>0,96 GiB</strong> de 11,4 GiB (<strong>8,4%</strong>).</li>
+    <li><strong>Temperatura estável 24/7:</strong> <strong>58–60 °C</strong> em repouso.</li>
+    <li><strong>Consumo elétrico:</strong> ~4 watts (menos do que uma lâmpada noturna).</li>
+  </ul>
+  <p>Como Wi-Fi e Bluetooth não possuem driver estável nessa placa, a conexão é 100% <strong>Ethernet cabeada</strong> com reserva DHCP fixa — exatamente o que você quer para um nó de infraestrutura.</p>
+
+  <hr>
+
+  <h2>2. Wake-on-LAN e SSH com menor privilégio</h2>
+  <p>O Wake-on-LAN (WOL) funciona na Camada 2 da rede local (pacote mágico UDP porta 9). VPNs como o Tailscale operam em Camada 3 e não atravessam broadcast L2 diretamente — por isso um nó sempre ligado <strong>dentro da LAN</strong> faz toda a diferença.</p>
+  <p>Na TV Box, cada máquina controlada recebeu sua própria chave <strong>SSH ED25519</strong> exclusiva e regras mínimas:</p>
+  <ul>
+    <li><strong>Desktop (Windows 11 + OpenSSH Server):</strong> WOL habilitado na BIOS (<code>ErP Ready = Disabled</code>, <code>Power On By PCI-E = Enabled</code>) e na placa de rede; regra de firewall da porta 22 liberada <strong>exclusivamente para o IP da TV Box</strong>.</li>
+    <li><strong>Server (Linux):</strong> WOL persistente via <code>ethtool</code> + <code>nmcli</code>, e um arquivo dedicado em <code>/etc/sudoers.d/</code> (modo <code>0440</code>, validado com <code>visudo -cf</code>) liberando sem senha <strong>somente</strong> dois binários:</li>
+  </ul>
+  <pre><code>server-user ALL=(root) NOPASSWD: /usr/sbin/reboot, /usr/sbin/poweroff</code></pre>
+  <p>Se a chave SSH da TV Box fosse comprometida, ela ainda não conseguiria rodar nada como <code>root</code> além de reiniciar ou desligar.</p>
+
+  <hr>
+
+  <h2>3. Primeiro canal remoto: Telegram + Tailscale (zero port forwarding)</h2>
+  <p>Antes de ir para a nuvem da AWS, coloquei um bot Telegram em produção rodando em <strong>Python 3 puro</strong> (zero dependências externas via <code>pip</code>, apenas <code>urllib</code> e <code>socket</code> da biblioteca padrão).</p>
+
+  <figure class="narrow">
+    <img src="../../images/telegram-bot.jpg" data-gh-src="https://raw.githubusercontent.com/paulosrl/tvbox-linux-controller/main/images/telegram-bot.jpg" alt="Interface do Bot Telegram Rede Bento">
+    <figcaption>Bot Telegram com teclado persistente, confirmação inline e restrição estrita por ID do proprietário.</figcaption>
+  </figure>
+
+  <p>O bot funciona por <em>long polling</em> de saída (não exige porta aberta nem Tailscale ligado no celular) e aplica três camadas simples de proteção:</p>
+  <ol>
+    <li>Ignora silenciosamente qualquer mensagem cujo <code>from.id</code> não seja o ID autorizado.</li>
+    <li>Exige <strong>confirmação inline</strong> (botões <em>Confirmar / Cancelar</em>) antes de reiniciar ou desligar qualquer máquina.</li>
+    <li><strong>Lição real:</strong> na primeira versão, o teste de texto usava substring (<code>"ligar pc" in texto</code>), o que fazia o botão <code>"Desligar PC"</code> disparar a ação de ligar! Corrigido imediatamente usando igualdade exata.</li>
+  </ol>
+  <p>Para acesso administrativo remoto, o <strong>Tailscale</strong> fechou a rede privada (WireGuard) com <strong>grants/ACLs explícitos</strong>, substituindo a regra padrão aberta <code>* → *</code> e desativando a expiração de chave na TV Box.</p>
+
+  <hr>
+
+  <h2>4. Integração por voz: Alexa + AWS Lambda + SQS + Tailscale Funnel</h2>
+  <p>Aqui estava o desafio de arquitetura mais interessante: <strong>como conectar a Alexa na nuvem a uma rede residencial atrás de NAT sem abrir portas no roteador e sem permitir que qualquer pessoa desligue seus computadores?</strong></p>
+  <p>A solução dividiu o tráfego em <strong>dois caminhos distintos</strong>:</p>
+
+  <h3>Caminho A — Consulta de status em tempo real (síncrono)</h3>
+  <p><code>Alexa → AWS Lambda → HTTPS (Tailscale Funnel :443) → API Local (127.0.0.1:8765)</code></p>
+  <p>A API local na TV Box roda sob usuário dedicado sem shell, valida um <strong>token Bearer de 256 bits</strong> com <code>hmac.compare_digest</code>, aplica <em>rate limit</em> em memória (30 req/60 s), timeout de socket de 5 s e hardening no systemd — baixando a pontuação do <code>systemd-analyze security</code> de <strong>8,7 EXPOSED</strong> para <strong>4,5 OK</strong>.</p>
+
+  <h3>Caminho B — Comandos de energia (assíncrono e assinado)</h3>
+  <p><code>Alexa → AWS Lambda → AWS SQS (SSE-SQS) → Consumidor na TV Box (systemd timer) → SQLite → WOL / SSH</code></p>
+  <p>Em vez de expor um endpoint público que aceita comandos destrutivos, a Lambda publica um JSON assinado com <strong>HMAC-SHA256</strong> na fila SQS, e a TV Box puxa as mensagens de saída a cada 10 segundos. Cada comando precisa passar por <strong>5 barreiras</strong> antes de executar:</p>
+  <ol>
+    <li><strong>Validade temporal curta:</strong> janela de expiração de 60 segundos (<code>-30s &lt;= idade &lt;= 60s</code>).</li>
+    <li><strong>Assinatura HMAC-SHA256:</strong> chave simétrica de 256 bits compartilhada apenas entre a variável da Lambda e <code>/etc/alexa-aws/comando-hmac.key</code> (<code>chmod 600</code>).</li>
+    <li><strong>Confirmação verbal assinada para desligar:</strong> a Lambda só envia comando de desligamento quando a Alexa devolve <code>confirmationStatus == "CONFIRMED"</code> — e o campo <code>"confirmado": true</code> entra <strong>dentro do payload assinado pelo HMAC</strong>.</li>
+    <li><strong>Deduplicação e máquina de estados no SQLite:</strong> cada mensagem carrega um UUID v4 único (<code>PENDENTE → EM_EXECUCAO → CONCLUIDO / FALHOU / INCERTO</code>). Operações <code>INCERTO</code> nunca são reexecutadas automaticamente.</li>
+    <li><strong>IAM de menor privilégio:</strong> a Lambda só tem <code>sqs:SendMessage</code>; o usuário da TV Box só tem <code>ReceiveMessage</code>, <code>DeleteMessage</code> e <code>GetQueueAttributes</code>.</li>
+  </ol>
+  <p>Tudo operando dentro do <strong>AWS Free Tier</strong> (com orçamento de gasto zero configurado).</p>
+
+  <hr>
+
+  <h2>5. Três bugs reais que só apareceram no mundo físico</h2>
+  <blockquote>“No simulador funcionava 100% do tempo. No dispositivo físico, a Alexa ligava as luzes do escritório em vez de chamar a minha skill.”</blockquote>
+  <ol>
+    <li><strong>A armadilha da Alexa+ (Acesso Antecipado):</strong> durante os testes no Echo Show 8, os comandos de voz nunca chegavam na Lambda — zero registros no SQLite e respostas genéricas que não existiam no código. O simulador do Developer Console funcionava perfeitamente. A causa empírica: o Echo estava em <strong>Alexa+ Acesso Antecipado</strong>. Ao voltar para a <strong>Alexa clássica</strong>, 100% dos comandos passaram a funcionar de primeira. <strong>Nunca declare uma skill concluída sem testar no dispositivo físico.</strong></li>
+    <li><strong>Hardening <code>ProtectHome=true</code> bloqueando SSH:</strong> ao endurecer o consumidor SQS no systemd, desligar via SSH falhava com estado <code>INCERTO</code> porque o serviço não conseguia ler <code>/root/.ssh</code>. Solução limpa: um drop-in dedicado com <code>ProtectHome=read-only</code>.</li>
+    <li><strong>Colisão de intents de voz:</strong> dizer <em>"consultar Server"</em> caía em <code>LigarComputadorIntent</code> e ligava a máquina. Adicionar 10 frases de exemplo variadas na <code>ConsultarStatusIntent</code> eliminou o conflito.</li>
+  </ol>
+
+  <hr>
+
+  <h2>6. Observabilidade LAN-Only e a homenagem Matrix em ASCII puro</h2>
+  <p>Para acompanhar a saúde da TV Box sem abrir terminal toda hora, construí um <strong>Painel Web Administrativo e de Telemetria</strong> usando apenas a biblioteca padrão do Python (<code>ThreadingHTTPServer</code>), consumindo <strong>~14,5 MiB de RAM</strong> e <strong>zero dependências externas</strong>.</p>
+  <ul>
+    <li><strong>Isolamento total na LAN:</strong> escuta exclusivamente no IP local (<code>:8780</code>) — fisicamente inacessível via Tailscale e nunca publicado no Funnel.</li>
+    <li><strong>Somente leitura:</strong> <code>POST</code>/<code>PUT</code>/<code>DELETE</code> retornam <code>HTTP 405</code>.</li>
+    <li><strong>Zero desgaste de escrita no eMMC:</strong> gráficos SVG dos últimos 15 minutos mantidos apenas em memória (<code>deque</code>).</li>
+  </ul>
+  <p>E como o projeto se chama <strong>Rede Bento</strong>, adicionei uma assinatura pessoal tanto na abertura web quanto no login SSH interativo: um retrato de <strong>São Bento</strong> renderizado em <strong>caracteres ASCII puros</strong> em chuva Matrix verde fósforo (<em>Crux Sacra Sit Mihi Lux</em>), além de 3 temas selecionáveis no painel (<strong>Matrix</strong>, <strong>Escuro</strong> e <strong>Claro</strong>).</p>
+
+  <figure>
+    <img src="../../images/matrix-ascii-splash.jpg" data-gh-src="https://raw.githubusercontent.com/paulosrl/tvbox-linux-controller/main/images/matrix-ascii-splash.jpg" alt="Abertura Matrix ASCII pura de São Bento">
+    <figcaption>Tela de abertura animada em Canvas 2D com caracteres ASCII puros formando o retrato de São Bento.</figcaption>
+  </figure>
+
+  <figure>
+    <img src="../../images/dashboard-matrix.jpg" data-gh-src="https://raw.githubusercontent.com/paulosrl/tvbox-linux-controller/main/images/dashboard-matrix.jpg" alt="Painel Administrativo LAN - Tema Matrix">
+    <figcaption>Painel Administrativo LAN no Tema Matrix — telemetria ao vivo, saúde dos serviços systemd e logs SSH/SQLite/journalctl.</figcaption>
+  </figure>
+
+  <figure class="narrow">
+    <img src="../../images/ssh-matrix-motd.jpg" data-gh-src="https://raw.githubusercontent.com/paulosrl/tvbox-linux-controller/main/images/ssh-matrix-motd.jpg" alt="Login SSH Matrix ASCII de São Bento">
+    <figcaption>Login interativo SSH na TV Box com MOTD em ASCII puro verde Matrix e status do sistema.</figcaption>
+  </figure>
+
+  <hr>
+
+  <h2>7. Código aberto, auditado e pronto para reutilizar</h2>
+  <p>Antes de publicar no GitHub, mantive a documentação privada de manutenção separada do repositório público e criei um <strong>auditor automático pré-push</strong> (<code>scripts/audit-public.py</code>) que varre arquivos e histórico Git para garantir zero vazamento de IPs reais, MACs, tokens, chaves ou dados pessoais.</p>
+  <p>Todo o código sanitizado — scripts WOL/SSH, Bot Telegram, API de Status, Consumidor SQS + HMAC + SQLite, AWS Lambda, modelo JSON da Skill Alexa, Painel Web completo, MOTD SSH Matrix e o vídeo de 44s em túnel 3D — está aberto no GitHub (em português e inglês):</p>
+  <p>👉 <a href="https://github.com/paulosrl/tvbox-linux-controller"><strong>github.com/paulosrl/tvbox-linux-controller</strong></a></p>
+  <p><em>Se você também já ressuscitou algum hardware parado para o seu homelab — ou já tropeçou em algum comportamento curioso da Alexa+ — conte nos comentários!</em></p>
+
+  <div class="tags" data-no-copy="true">
+    <strong>Tags sugeridas no Medium:</strong><br>
+    <span class="tag">Homelab</span><span class="tag">Linux</span><span class="tag">AWS</span><span class="tag">Self Hosted</span><span class="tag">Alexa</span>
+  </div>
+</article>
+
+<script>
+document.getElementById('btnCopyMedium').addEventListener('click', async () => {
+  const clone = document.getElementById('mediumArticle').cloneNode(true);
+  clone.querySelectorAll('[data-no-copy]').forEach(el => el.remove());
+  // Troca src relativo pela URL publica do GitHub Raw para o Medium importar as imagens automaticamente no Ctrl+V
+  clone.querySelectorAll('img[data-gh-src]').forEach(img => {
+    img.setAttribute('src', img.getAttribute('data-gh-src'));
+    img.removeAttribute('data-gh-src');
+  });
+  const html = clone.innerHTML;
+  const text = clone.innerText;
+  const msg = document.getElementById('copyMsg');
+  try {
+    if (navigator.clipboard && window.ClipboardItem) {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([text], { type: 'text/plain' })
+        })
+      ]);
+      msg.textContent = 'Copiado! Abra o Medium e dê Ctrl+V (com o repo GitHub público, as 6 imagens sobem sozinhas).';
+    } else {
+      throw new Error('fallback');
+    }
+  } catch {
+    const sel = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(document.getElementById('mediumArticle'));
+    sel.removeAllRanges();
+    sel.addRange(range);
+    document.execCommand('copy');
+    msg.textContent = 'Selecionado e copiado! Cole no Medium com Ctrl+V.';
+  }
+});
+</script>
+</body>
+</html>

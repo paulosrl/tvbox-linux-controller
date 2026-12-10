@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>I Turned an Idle Android TV Box Into a Hardened Linux Homelab Controller With Alexa, AWS SQS, Telegram, and a Matrix Telemetry UI</title>
+<style>
+  :root { --bg:#ffffff; --fg:#242424; --muted:#6b6b6b; --line:#e6e6e6; --code:#f4f4f4; --accent:#1a8917; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:19px/1.68 Georgia, Cambria, "Times New Roman", Times, serif; }
+  .helper-bar {
+    position:sticky; top:0; z-index:20;
+    background:#0f172a; color:#f8fafc;
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    padding:10px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    border-bottom:1px solid #334155;
+  }
+  .helper-bar .actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .helper-bar button, .helper-bar a {
+    border:1px solid #475569; background:#1e293b; color:#f8fafc;
+    border-radius:8px; padding:7px 12px; font-weight:600; font-size:13px; cursor:pointer; text-decoration:none;
+  }
+  .helper-bar button.primary { background:#16a34a; border-color:#16a34a; color:#fff; }
+  .helper-bar button:hover, .helper-bar a:hover { filter:brightness(1.12); }
+  #copyMsg { color:#4ade80; font-weight:700; font-size:13px; }
+  article { max-width:720px; margin:42px auto 90px; padding:0 20px; }
+  h1 { font:800 38px/1.18 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; letter-spacing:-.02em; margin:0 0 14px; }
+  .subtitle { font:400 21px/1.42 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--muted); margin:0 0 28px; }
+  h2 { font:700 25px/1.28 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; margin:44px 0 14px; letter-spacing:-.01em; }
+  h3 { font:700 20px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; margin:28px 0 10px; }
+  p { margin:0 0 20px; }
+  ul, ol { margin:0 0 22px; padding-left:26px; }
+  li { margin:8px 0; }
+  blockquote {
+    margin:28px 0; padding:4px 0 4px 22px;
+    border-left:3px solid #242424; color:#2f2f2f;
+    font-style:italic; font-size:21px; line-height:1.52;
+  }
+  figure { margin:30px 0; text-align:center; }
+  figure img { max-width:100%; height:auto; border-radius:8px; box-shadow:0 8px 26px rgba(0,0,0,.12); }
+  figure.narrow img { max-width:340px; }
+  figcaption { font:400 14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--muted); margin-top:10px; }
+  pre {
+    background:var(--code); border:1px solid var(--line); border-radius:6px;
+    padding:16px 18px; overflow:auto; font:14.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; margin:22px 0;
+  }
+  code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; background:var(--code); padding:2px 5px; border-radius:4px; font-size:.86em; }
+  pre code { background:none; padding:0; font-size:inherit; }
+  hr { border:0; text-align:center; margin:38px 0; }
+  hr::before { content:"•  •  •"; color:var(--muted); letter-spacing:.5em; font-size:15px; }
+  a { color:var(--accent); }
+  .tags { margin-top:42px; padding-top:20px; border-top:1px solid var(--line); font:14px/1.5 system-ui,sans-serif; color:var(--muted); }
+  .tag { display:inline-block; background:#f2f2f2; color:#242424; padding:5px 12px; border-radius:999px; margin:4px 6px 4px 0; }
+  @media print { .helper-bar { display:none; } article { margin:0 auto; } }
+</style>
+</head>
+<body>
+
+<div class="helper-bar" data-no-copy="true">
+  <div><strong>Medium-Ready Article (EN)</strong> · All 6 sanitized images embedded</div>
+  <div class="actions">
+    <button class="primary" id="btnCopyMedium" type="button">Copy formatted article for Medium</button>
+    <a href="https://medium.com/new-story" target="_blank" rel="noopener">Open Medium (New Story)</a>
+    <a href="medium-pt-BR.html">Versão PT-BR</a>
+    <span id="copyMsg"></span>
+  </div>
+</div>
+
+<article id="mediumArticle">
+  <h1>I Turned an Idle Android TV Box Into a Hardened Linux Homelab Controller With Alexa, AWS SQS, Telegram, and a Matrix Telemetry UI — With Zero Port Forwarding</h1>
+  <p class="subtitle">How a 4-watt ARM64 box running Debian 13 replaced expensive always-on setups using Wake-on-LAN, dedicated ED25519 SSH keys, HMAC-SHA256 signed SQS queues, Tailscale Funnel, and a zero-dependency LAN dashboard — at $0/month in cloud costs.</p>
+
+  <figure>
+    <img src="../../images/architecture-diagram.jpg" data-gh-src="https://raw.githubusercontent.com/paulosrl/tvbox-linux-controller/main/images/architecture-diagram.jpg" alt="Rede Bento — TV Box Linux Controller Architecture">
+    <figcaption>End-to-end architecture of Rede Bento / TV Box Linux Controller: voice, chat, and LAN telemetry with zero router port forwarding.</figcaption>
+  </figure>
+
+  <p>Most engineers have a drawer of forgotten hardware gathering dust. Mine had an idle ARM64 Android TV Box (Amlogic S905X4, 2 GB RAM, 16 GB eMMC) running an outdated, bloated firmware.</p>
+  <p>At the same time, I wanted a clean, secure way to <strong>power on, shut down, reboot, and check the live status</strong> of my Windows desktop and Linux server remotely — via <strong>Telegram</strong> and <strong>Amazon Alexa</strong> — without leaving high-wattage machines running 24/7 and <strong>without opening a single port on my home router</strong>.</p>
+  <p>Instead of buying another SBC or relying on closed third-party smart-home bridges, I flashed Debian 13 onto the box's internal eMMC and built <strong>Rede Bento</strong> (a nod to Saint Benedict).</p>
+  <p>Here is the real architecture, the security trade-offs behind every layer, actual production metrics, and <strong>the unexpected production bugs that never show up in cloud simulators</strong>.</p>
+
+  <blockquote><strong>Strict security scope:</strong> The controller only manages power and TCP/SSH availability of authorized hosts (<code>Desktop</code>, <code>Server</code>). It never inspects files, applications, or databases inside those machines. The only database in the entire system is a local SQLite file on the controller itself.</blockquote>
+
+  <hr>
+
+  <h2>1. Rescuing Idle Hardware: Debian 13 on Internal eMMC in 5.5 Seconds</h2>
+  <p>Before touching a single partition on embedded hardware, rule #1 is making sure you can roll back: I took a full raw eMMC image of the factory Android firmware (<code>dd</code> + <code>gzip</code>) and verified its uncompressed <strong>SHA-256</strong> checksum off-device.</p>
+
+  <figure>
+    <img src="../../images/controller-hardware.jpg" data-gh-src="https://raw.githubusercontent.com/paulosrl/tvbox-linux-controller/main/images/controller-hardware.jpg" alt="ARM64 Amlogic S905X4 controller hardware">
+    <figcaption>ARM64 Amlogic S905X4 controller (2 GB RAM, 16 GB eMMC) wired over Ethernet for 24/7 reliability.</figcaption>
+  </figure>
+
+  <p>Using community ARM64 boot scripts (<code>github.com/gabclima/b13</code>), I flashed <strong>Debian 13 (Trixie)</strong> directly to <code>/dev/mmcblk1p2</code>. Real numbers in 24/7 operation:</p>
+  <ul>
+    <li><strong>Autonomous eMMC boot time:</strong> <strong>~5.5 seconds</strong> (<code>systemd-analyze</code>).</li>
+    <li><strong>Total RAM usage (all 7 services active):</strong> <strong>~275 MiB / 1.9 GiB</strong>.</li>
+    <li><strong>Disk usage:</strong> <strong>0.96 GiB / 11.4 GiB (8.4%)</strong>.</li>
+    <li><strong>Thermal profile:</strong> <strong>58–60 °C</strong> steady idle.</li>
+    <li><strong>Power draw:</strong> ~4 watts over wired 100 Mbps Ethernet with a static DHCP lease.</li>
+  </ul>
+
+  <hr>
+
+  <h2>2. Wake-on-LAN + Least-Privilege SSH</h2>
+  <p>Because VPN overlays like Tailscale operate at Layer 3 and don't forward Layer 2 Ethernet broadcasts, having a tiny always-on Linux node <strong>inside the LAN</strong> is the cleanest way to fire <strong>Wake-on-LAN (UDP port 9)</strong> magic packets.</p>
+  <p>For shutdowns and reboots, each target host gets its own dedicated <strong>ED25519 SSH key</strong> with strict boundaries:</p>
+  <ul>
+    <li><strong>Desktop (Windows 11 + OpenSSH Server):</strong> WOL enabled in BIOS (<code>ErP Ready = Disabled</code>, <code>Power On By PCI-E = Enabled</code>) and NIC settings; Windows Firewall restricts TCP port 22 <strong>exclusively to the controller's LAN IP</strong>.</li>
+    <li><strong>Server (Linux):</strong> Persistent WOL via <code>ethtool</code> + <code>nmcli</code>, and a dedicated <code>/etc/sudoers.d/</code> drop-in (<code>0440</code>, checked with <code>visudo -cf</code>) granting passwordless execution for <strong>only two binaries</strong>:</li>
+  </ul>
+  <pre><code>server-user ALL=(root) NOPASSWD: /usr/sbin/reboot, /usr/sbin/poweroff</code></pre>
+  <p>Even if the controller's SSH key were compromised, it cannot execute arbitrary root commands on the server.</p>
+
+  <hr>
+
+  <h2>3. Channel #1: Zero-Dependency Telegram Bot + Tailscale ACLs</h2>
+  <p>Before touching AWS, I deployed a remote control bot written in <strong>pure Python 3 standard library</strong> (<code>urllib</code>, <code>socket</code>, <code>subprocess</code> — zero third-party packages).</p>
+
+  <figure class="narrow">
+    <img src="../../images/telegram-bot.jpg" data-gh-src="https://raw.githubusercontent.com/paulosrl/tvbox-linux-controller/main/images/telegram-bot.jpg" alt="Telegram bot remote control interface">
+    <figcaption>Persistent Telegram keyboard with inline confirmation prompts and strict owner-ID filtering.</figcaption>
+  </figure>
+
+  <p>The bot uses outbound long-polling (no inbound firewall ports required) and enforces:</p>
+  <ol>
+    <li>Strict <strong>authorized user ID</strong> filtering (unauthorized messages are silently dropped).</li>
+    <li>Mandatory <strong>inline confirmation</strong> (<em>Confirm / Cancel</em>) for reboots and shutdowns.</li>
+    <li><strong>Real bug caught early:</strong> substring matching caused <code>"Desligar PC"</code> (Power Off) to match <code>"ligar pc"</code> (Power On). Switching to exact matching fixed it permanently.</li>
+  </ol>
+  <p>For private remote administration, <strong>Tailscale</strong> replaced its default permissive <code>* → *</code> rule with explicit least-privilege <strong>grants/ACLs</strong>, with key expiry disabled on the controller.</p>
+
+  <hr>
+
+  <h2>4. Channel #2: Voice Control via Alexa + AWS Lambda + SQS + Tailscale Funnel</h2>
+  <p>Bridging Amazon Alexa to a residential LAN behind NAT safely is where architecture trade-offs really matter. I split read and write paths completely:</p>
+
+  <h3>Read Path — Synchronous Status Checks</h3>
+  <p><code>Alexa → AWS Lambda (Python 3.13) → HTTPS via Tailscale Funnel (:443) → Local Status API (127.0.0.1:8765)</code></p>
+  <p>The local status API runs under a dedicated unprivileged systemd user, checks a <strong>256-bit Bearer token</strong> using <code>hmac.compare_digest</code>, enforces an in-memory sliding-window rate limit (30 req / 60 s), applies a 5-second socket timeout, and uses strict systemd hardening — improving <code>systemd-analyze security</code> from <strong>8.7 EXPOSED</strong> down to <strong>4.5 OK</strong>.</p>
+
+  <h3>Write Path — Asynchronous, Cryptographically Signed Power Commands</h3>
+  <p><code>Alexa → AWS Lambda → AWS SQS (SSE-SQS) → Controller SQS Consumer (systemd timer) → SQLite → WOL / SSH</code></p>
+  <p>Never expose an inbound public webhook that can power off your machines. Instead, Lambda drops a <strong>signed JSON command</strong> into an encrypted SQS queue, and the controller pulls outbound every 10 seconds. Every command must pass <strong>five independent security checks</strong>:</p>
+  <ol>
+    <li><strong>60-second TTL:</strong> Commands outside <code>-30s &lt;= age &lt;= 60s</code> are rejected to stop stale replays.</li>
+    <li><strong>HMAC-SHA256 signature:</strong> Verified against a 256-bit shared key stored in <code>chmod 600</code> on the controller and as an environment variable in Lambda.</li>
+    <li><strong>Signed verbal confirmation for shutdowns:</strong> Lambda only enqueues a shutdown when Alexa returns <code>confirmationStatus == "CONFIRMED"</code>, and <code>"confirmado": true</code> is included <strong>inside the HMAC-signed canonical JSON</strong>.</li>
+    <li><strong>SQLite UUID state machine:</strong> Every command has a UUID v4 primary key transitioning strictly through <code>PENDENTE → EM_EXECUCAO → CONCLUIDO / FALHOU / INCERTO</code>. Uncertain states are never blindly retried.</li>
+    <li><strong>Least-privilege IAM:</strong> Lambda only gets <code>sqs:SendMessage</code>; the controller IAM user only gets <code>ReceiveMessage</code>, <code>DeleteMessage</code>, and <code>GetQueueAttributes</code>.</li>
+  </ol>
+  <p>Monthly AWS bill: <strong>$0.00</strong> (well within Free Tier, guarded by an AWS Zero-Spend Budget).</p>
+
+  <hr>
+
+  <h2>5. Three Real-World Bugs the Simulator Never Caught</h2>
+  <blockquote>“Everything passed 100% in the Alexa Developer Simulator. On my physical Echo Show, Alexa turned on my office lights instead of invoking my skill.”</blockquote>
+  <ol>
+    <li><strong>The Alexa+ (Early Access) Trap:</strong> Voice commands worked flawlessly in the web simulator, yet on a physical Echo Show 8 enrolled in <em>Alexa+ Early Access</em>, zero requests reached Lambda or SQLite. Switching the Echo Show back to <strong>Classic Alexa</strong> fixed 100% of voice commands immediately. <strong>Always validate voice integrations on physical hardware.</strong></li>
+    <li><strong><code>ProtectHome=true</code> vs. <code>/root/.ssh</code>:</strong> Hardening the SQS consumer systemd unit with <code>ProtectHome=true</code> silently broke SSH shutdowns (<code>INCERTO</code>) because the service could no longer read private keys under <code>/root/.ssh</code>. Adding a dedicated drop-in with <code>ProtectHome=read-only</code> solved it cleanly.</li>
+    <li><strong>Voice Intent Collisions:</strong> Short utterances like <em>"check server"</em> collided with the power-on intent until we expanded <code>ConsultarStatusIntent</code> with 10 distinct sample utterances.</li>
+  </ol>
+
+  <hr>
+
+  <h2>6. LAN-Only Observability &amp; Pure-ASCII Matrix Homage</h2>
+  <p>To monitor temperatures, eMMC health, SSH access logs, SQLite commands, and <code>journalctl</code> output without SSHing in every time, I built a <strong>read-only LAN Admin &amp; Telemetry Dashboard</strong> using only Python 3's <code>ThreadingHTTPServer</code> (<strong>~14.5 MiB RAM</strong>, zero external packages).</p>
+  <ul>
+    <li><strong>Kernel-level LAN isolation:</strong> Bound strictly to the LAN IP (<code>:8780</code>) plus CIDR validation — unreachable over Tailscale and never published via Funnel.</li>
+    <li><strong>Read-only by construction:</strong> <code>POST</code>, <code>PUT</code>, and <code>DELETE</code> return <code>HTTP 405</code>.</li>
+    <li><strong>eMMC-friendly telemetry:</strong> 15-minute live SVG charts are buffered strictly in RAM (<code>collections.deque(maxlen=180)</code>), avoiding flash wear.</li>
+  </ul>
+  <p>As a personal homage to the project's namesake, both the web splash screen (<code>&lt;canvas&gt;</code> 2D) and the interactive SSH login MOTD (<code>/etc/update-motd.d/</code>) render a pure-ASCII Matrix-green portrait of <strong>Saint Benedict</strong> (<em>Crux Sacra Sit Mihi Lux</em>), alongside three switchable UI themes (<strong>Matrix</strong>, <strong>Dark</strong>, and <strong>Light</strong>).</p>
+
+  <figure>
+    <img src="../../images/matrix-ascii-splash.jpg" data-gh-src="https://raw.githubusercontent.com/paulosrl/tvbox-linux-controller/main/images/matrix-ascii-splash.jpg" alt="Pure-ASCII Matrix rain entry screen featuring Saint Benedict">
+    <figcaption>Pure-ASCII Matrix rain entry screen rendering Saint Benedict in real time on HTML5 Canvas.</figcaption>
+  </figure>
+
+  <figure>
+    <img src="../../images/dashboard-matrix.jpg" data-gh-src="https://raw.githubusercontent.com/paulosrl/tvbox-linux-controller/main/images/dashboard-matrix.jpg" alt="LAN-only Admin Dashboard in Matrix theme">
+    <figcaption>LAN-only read-only Admin Dashboard in Matrix theme — live telemetry, systemd health, and log tabs.</figcaption>
+  </figure>
+
+  <figure class="narrow">
+    <img src="../../images/ssh-matrix-motd.jpg" data-gh-src="https://raw.githubusercontent.com/paulosrl/tvbox-linux-controller/main/images/ssh-matrix-motd.jpg" alt="Interactive SSH Matrix pure-ASCII MOTD banner">
+    <figcaption>Interactive SSH Matrix pure-ASCII welcome banner replacing the default factory banner.</figcaption>
+  </figure>
+
+  <hr>
+
+  <h2>7. Open-Source, Sanitized, and Audited</h2>
+  <p>Every file in the public repository is separated from private network configurations and verified with an automated pre-push security scanner (<code>scripts/audit-public.py</code>) checking working files and full Git history for RFC1918 IPs, Tailscale domains, MACs, keys, and tokens.</p>
+  <p>The complete bilingual codebase (WOL/SSH scripts, Telegram bot, hardened Status API, SQS consumer + HMAC + SQLite, AWS Lambda, Alexa Skill JSON, full 3-theme Admin UI, Matrix SSH MOTD, and a 44-second 3D Matrix tunnel timeline video) is available on GitHub:</p>
+  <p>👉 <a href="https://github.com/paulosrl/tvbox-linux-controller"><strong>github.com/paulosrl/tvbox-linux-controller</strong></a></p>
+  <p><em>Have you repurposed idle ARM hardware for your homelab — or run into surprises with Alexa+ Early Access? Drop your experience in the comments!</em></p>
+
+  <div class="tags" data-no-copy="true">
+    <strong>Recommended Medium Tags:</strong><br>
+    <span class="tag">Homelab</span><span class="tag">AWS</span><span class="tag">Linux</span><span class="tag">Self Hosted</span><span class="tag">Alexa</span>
+  </div>
+</article>
+
+<script>
+document.getElementById('btnCopyMedium').addEventListener('click', async () => {
+  const clone = document.getElementById('mediumArticle').cloneNode(true);
+  clone.querySelectorAll('[data-no-copy]').forEach(el => el.remove());
+  clone.querySelectorAll('img[data-gh-src]').forEach(img => {
+    img.setAttribute('src', img.getAttribute('data-gh-src'));
+    img.removeAttribute('data-gh-src');
+  });
+  const html = clone.innerHTML;
+  const text = clone.innerText;
+  const msg = document.getElementById('copyMsg');
+  try {
+    if (navigator.clipboard && window.ClipboardItem) {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([text], { type: 'text/plain' })
+        })
+      ]);
+      msg.textContent = 'Copied! Open Medium and press Ctrl+V (with a public GitHub repo, all 6 images import automatically).';
+    } else {
+      throw new Error('fallback');
+    }
+  } catch {
+    const sel = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(document.getElementById('mediumArticle'));
+    sel.removeAllRanges();
+    sel.addRange(range);
+    document.execCommand('copy');
+    msg.textContent = 'Selected & copied! Paste into Medium with Ctrl+V.';
+  }
+});
+</script>
+</body>
+</html>
