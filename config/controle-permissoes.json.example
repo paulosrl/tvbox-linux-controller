@@ -1,0 +1,17 @@
+{
+  "modo": "REAL",
+  "computadores": {
+    "Desktop": {
+      "ligar": true,
+      "desligar": true,
+      "status": true
+    },
+    "Server": {
+      "ligar": true,
+      "desligar": true,
+      "status": true
+    }
+  },
+  "exigir_confirmacao_desligamento": true,
+  "bloquear_mensagens_teste": true
+}

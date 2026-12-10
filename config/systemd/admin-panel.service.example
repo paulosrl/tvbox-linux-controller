@@ -1,0 +1,29 @@
+# /etc/systemd/system/admin-panel.service
+[Unit]
+Description=TV Box Linux Controller - LAN-Only Admin & Telemetry UI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/opt/controller-admin
+Environment=ADMIN_BIND_HOST=192.0.2.10
+Environment=ADMIN_BIND_PORT=8780
+Environment=ADMIN_ALLOWED_CIDR=192.0.2.0/24
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/controller-admin/server.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+UMask=0077
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

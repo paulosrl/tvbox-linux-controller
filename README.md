@@ -1,0 +1,111 @@
+# TV Box Linux Controller
+
+**Language:** 🇺🇸 English | [🇧🇷 Português (Brasil)](README.pt-BR.md)
+
+Turn an always-on low-power ARM64 TV Box running Debian Linux into a local network power & status controller for your machines — supporting **Wake-on-LAN (power on)**, **SSH (shutdown / reboot)**, and **TCP/SSH status checks** via **Telegram** and **Amazon Alexa (AWS Lambda + SQS)**, plus a **LAN-only Web Admin & Telemetry Dashboard**.
+
+> **Strict project scope:** The controller only manages power and online/offline status of authorized hosts (`desktop`, `server`). It never accesses, lists, or inspects applications, files, or databases inside those hosts. The only database in the architecture is a local SQLite file on the `controller`.
+
+---
+
+## Architecture
+
+```text
+[Voice Device (Classic Alexa)] ──► [Alexa Custom Skill] ──► [AWS Lambda (Python 3.13)]
+                                                                 │
+            ┌── Status check (HTTPS + 256-bit Bearer) ───────────┤
+            │                                                    └── Power On / Off (HMAC-SHA256 + Verbal Confirm)
+            ▼                                                                       ▼
+  [Tailscale Funnel :443]                                                [AWS SQS Standard Queue]
+            │                                                                       │
+            ▼                                                                       ▼ (systemd timer)
+  [Status API 127.0.0.1:8765]                                            [SQS Consumer + SQLite]
+            └────────────────────────► [ controller · Debian 13 ] ◄─────────────────┘
+                                          ▲            │        │
+      [Telegram Bot (mobile)] ────────────┘            │        ├──► [ desktop · 192.0.2.20 ] (WOL / SSH)
+      [LAN Admin UI :8780] ◄── (LAN only, read-only)   │        └──► [ server  · 192.0.2.30 ] (WOL / SSH)
+```
+
+---
+
+## Hardware & Environment (Reference Specification)
+
+| Role | Specification / OS | Example LAN IP | Example MAC |
+| :--- | :--- | :--- | :--- |
+| `controller` | ARM64 Amlogic S905X4, 2 GB RAM, 16 GB eMMC, 100 Mbps Ethernet · Debian 13 (Trixie) | `192.0.2.10` | `00:00:5E:00:53:10` |
+| `desktop` | Windows 11 Pro + OpenSSH Server (WOL enabled in BIOS & NIC) | `192.0.2.20` | `00:00:5E:00:53:20` |
+| `server` | Linux (Ubuntu/Mint base) + OpenSSH + restricted `sudoers.d` | `192.0.2.30` | `00:00:5E:00:53:30` |
+| `mobile` | Smartphone with Telegram & Tailscale client | — | — |
+
+*(All IPs and MACs in this repository follow RFC 5737 / RFC 7042 documentation ranges.)*
+
+---
+
+## Key Features
+
+- **Wake-on-LAN & SSH Power Control:** Power on (`wakeonlan`), gracefully reboot/shutdown over dedicated ED25519 SSH keys with restricted firewall rules (`desktop`) and `NOPASSWD` limited strictly to `/usr/sbin/reboot` and `/usr/sbin/poweroff` (`server`).
+- **Alexa Voice Integration (AWS Lambda + SQS):**
+  - Real-time status query via HTTPS (Tailscale Funnel → local hardened status API with 256-bit Bearer token, rate limiting, and 5 s socket timeout).
+  - Signed power commands (`HMAC-SHA256`, 60-second expiration window, SQLite UUID deduplication, mandatory signed verbal confirmation for shutdown).
+  - Least-privilege IAM: Lambda only has `sqs:SendMessage`; the controller IAM user only has `ReceiveMessage`, `DeleteMessage`, and `GetQueueAttributes`.
+- **Telegram Bot Control:** Independent remote interface with authorized chat ID check and confirmation prompts for destructive actions.
+- **LAN-Only Web Admin & Telemetry Dashboard (`src/admin-panel/`):**
+  - Pure Python 3 standard library (zero external dependencies, ~15 MiB RAM).
+  - Read-only HTTP (`POST`/`PUT`/`DELETE` return `405`), bound exclusively to the LAN interface (unreachable from Tailscale and never exposed on Tailscale Funnel).
+  - Live CPU, SoC/DDR temperature, RAM, eMMC, 15-minute in-memory SVG charts (zero eMMC wear), OS start milestone, systemd service health, SSH access logs, SQLite command history, and `journalctl` viewer.
+
+---
+
+## Screenshots & Hardware
+
+### LAN-Only Admin & Telemetry Dashboard
+![LAN-only read-only admin and telemetry web dashboard](images/admin-dashboard.jpg)
+
+### Controller Hardware
+![ARM64 TV Box Controller hardware (2 GB RAM, 16 GB eMMC, Ethernet & UPDATE/RESET pins)](images/controller-hardware.jpg)
+
+*(All screenshots and photos are sanitized with documentation IPs/MACs and redacted labels. See [`images/README.md`](images/README.md).)*
+
+---
+
+## Quick Start
+
+1. **Prepare the `controller`:** Flash Debian 13 to eMMC (see credits below), configure static DHCP reservations, install `wakeonlan`, `curl`, and `tailscale`.
+2. **Configure target hosts:**
+   - Enable Wake-on-LAN in BIOS (`ErP Ready = Disabled`, `Power On By PCI-E = Enabled`) and OS.
+   - Install dedicated SSH keys from `controller` to `desktop` and `server`.
+   - Restrict `server` sudoers to `/usr/sbin/reboot, /usr/sbin/poweroff`.
+3. **Copy example configs & customize:**
+   - Copy files from `config/*.example` and `config/systemd/*.example`, replacing placeholder IPs, MACs, usernames, and generating fresh 256-bit secrets (`python3 -c "import secrets; print(secrets.token_hex(32))"`).
+4. **Deploy services on `controller`:**
+   - Status API (`src/alexa-status-api/server.py`) + `tailscale funnel --bg 8765`
+   - SQS Consumer (`src/alexa-sqs/`) + systemd timer
+   - LAN Admin Dashboard (`src/admin-panel/`)
+5. **Configure AWS & Alexa Skill:** See [`docs/setup-guide.md`](docs/setup-guide.md) and [`src/aws/README.md`](src/aws/README.md).
+6. **Run pre-push privacy audit:**
+   ```bash
+   python3 scripts/audit-public.py
+   ```
+
+---
+
+## Important Lessons Learned
+
+- **Alexa+ (Early Access) incompatibility:** Custom skills may work in the Developer Console Simulator while failing silently on physical Echo devices running *Alexa+ Early Access*. Switching the Echo device back to **Classic Alexa** resolved 100% of voice commands. Always test on physical hardware.
+- **Systemd hardening vs. SSH keys:** `ProtectHome=true` blocks reading keys under `/root/.ssh`. Use a systemd drop-in with `ProtectHome=read-only` on the SQS consumer unit.
+- **Windows forced shutdown:** `shutdown.exe /f` closes open programs without saving. Review whether `/f` matches your workflow.
+
+---
+
+## Documentation
+
+- [Architecture & Data Flow](docs/architecture.md) · ([PT-BR](docs/architecture.pt-BR.md))
+- [Step-by-Step Setup Guide](docs/setup-guide.md) · ([PT-BR](docs/setup-guide.pt-BR.md))
+- [Security Model & Lessons Learned](docs/security-and-lessons.md) · ([PT-BR](docs/security-and-lessons.pt-BR.md))
+
+---
+
+## Credits & References
+
+- ARM64 Debian eMMC boot scripts & guide: [github.com/gabclima/b13](https://github.com/gabclima/b13)
+- Official documentation: Debian Linux, systemd, OpenSSH, Tailscale (ACL/Grants & Funnel), AWS Lambda, AWS SQS, AWS IAM, Amazon Alexa Skills Kit, and Telegram Bot API.

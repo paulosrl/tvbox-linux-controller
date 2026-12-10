@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TV Box Linux Controller · Admin &amp; Telemetry</title>
+<style>
+:root{--bg:#0b111b;--bg-elev:#111927;--card:#151f30;--card-2:#1a263a;--border:#25334a;--text:#eef3fb;--muted:#8ea0ba;--accent:#38bdf8;--accent-2:#818cf8;--ok:#22c55e;--ok-bg:rgba(34,197,94,.14);--warn:#f59e0b;--warn-bg:rgba(245,158,11,.15);--err:#ef4444;--err-bg:rgba(239,68,68,.15);--info-bg:rgba(56,189,248,.14);--code:#0c1320}
+[data-theme="light"]{--bg:#f1f5f9;--bg-elev:#fff;--card:#fff;--card-2:#f8fafc;--border:#dce4ef;--text:#0f172a;--muted:#5a6b82;--accent:#0284c7;--accent-2:#4f46e5;--ok:#15803d;--ok-bg:rgba(21,128,61,.12);--warn:#b45309;--warn-bg:rgba(180,83,9,.12);--err:#dc2626;--err-bg:rgba(220,38,38,.12);--info-bg:rgba(2,132,199,.12);--code:#f1f5f9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg-elev) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.topbar-inner,.wrap{max-width:1320px;margin:0 auto;padding:12px 18px}
+.topbar-inner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;color:#fff;font-weight:800}
+h1{margin:0;font-size:1.05rem}.muted{color:var(--muted)}
+select,input,button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:9px;padding:7px 11px}button{cursor:pointer;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:700}.pill-ok{background:var(--ok-bg);color:var(--ok)}.pill-warn{background:var(--warn-bg);color:var(--warn)}.pill-err{background:var(--err-bg);color:var(--err)}.pill-info{background:var(--info-bg);color:var(--accent)}
+.grid-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin:14px 0}
+.grid-2{display:grid;grid-template-columns:1fr 1.6fr;gap:12px;margin-bottom:14px}@media(max-width:960px){.grid-2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
+.kpi-label{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}.kpi-value{font-size:1.45rem;font-weight:800;margin:3px 0}
+.bar{height:7px;background:var(--code);border:1px solid var(--border);border-radius:99px;overflow:hidden;margin-top:8px}.bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+.host-card{background:var(--card-2);border:1px solid var(--border);border-radius:11px;padding:12px;margin-bottom:10px}.host-card:last-child{margin-bottom:0}
+table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--border)}th{color:var(--muted);font-size:.75rem;text-transform:uppercase}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.82rem}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px}.tab-btn.active{background:var(--info-bg);color:var(--accent)}.tab-panel{display:none}.tab-panel.active{display:block}
+.log-list{background:var(--code);border:1px solid var(--border);border-radius:10px;max-height:380px;overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace}.log-row{display:grid;grid-template-columns:145px 160px 1fr;gap:8px;padding:6px 10px;border-bottom:1px solid color-mix(in srgb,var(--border) 50%,transparent)}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="topbar-inner">
+  <div class="brand"><div class="logo">TC</div><div><h1>TV Box Linux Controller · Admin &amp; Telemetry</h1><small class="muted"><span class="pill pill-info">LAN ONLY · READ-ONLY</span> <span id="hdrHost">controller</span> · <span id="hdrClock">--</span></small></div></div>
+  <div><button id="btnRefresh" type="button">Refresh</button> <button id="btnTheme" type="button">Theme</button></div>
+</div></header>
+<main class="wrap">
+  <section class="grid-kpi">
+    <div class="card"><div class="kpi-label">OS Start Milestone</div><div class="kpi-value" id="kpiMarco" style="font-size:1.1rem">--</div><div class="muted" id="kpiDias">-- days</div></div>
+    <div class="card"><div class="kpi-label">Uptime &amp; Load</div><div class="kpi-value" id="kpiUptime">--</div><div class="muted" id="kpiLoad">load --</div></div>
+    <div class="card"><div class="kpi-label">SoC Temperature</div><div class="kpi-value" id="kpiTemp">-- °C</div><div class="muted" id="kpiCpu">CPU: --%</div></div>
+    <div class="card"><div class="kpi-label">RAM</div><div class="kpi-value" id="kpiRam">-- MiB</div><div class="bar"><span id="barRam" style="width:0%"></span></div></div>
+    <div class="card"><div class="kpi-label">eMMC Storage</div><div class="kpi-value" id="kpiDisk">-- GiB</div><div class="bar"><span id="barDisk" style="width:0%"></span></div></div>
+  </section>
+  <section class="grid-2">
+    <div class="card"><div class="kpi-label" style="margin-bottom:10px">Managed Hosts (TCP/SSH)</div><div id="hostsBox">Loading...</div></div>
+    <div class="card"><div class="kpi-label" style="margin-bottom:10px">systemd Services</div><table><thead><tr><th>Unit</th><th>State</th><th>Boot</th><th>RAM</th></tr></thead><tbody id="svcBody"></tbody></table></div>
+  </section>
+  <section class="card">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="access" type="button">SSH Access Logs</button>
+      <button class="tab-btn" data-tab="commands" type="button">Alexa Commands (SQLite)</button>
+      <button class="tab-btn" data-tab="logs" type="button">Service Logs (journalctl)</button>
+    </div>
+    <div class="tab-panel active" id="tab-access"><div class="log-list" id="sshBox"></div></div>
+    <div class="tab-panel" id="tab-commands"><table><thead><tr><th>Timestamp</th><th>Host</th><th>Op</th><th>Status</th><th>Result</th></tr></thead><tbody id="cmdBody"></tbody></table></div>
+    <div class="tab-panel" id="tab-logs"><div class="log-list" id="logsBox"></div></div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let tab='access';
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+$('btnTheme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'};
+document.querySelectorAll('.tab-btn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab-btn,.tab-panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');tab=b.dataset.tab;$('tab-'+tab).classList.add('active');loadTab()});
+async function loadOverview(){
+  const d=await(await fetch('/api/overview',{cache:'no-store'})).json();
+  $('hdrHost').textContent=`${d.os.hostname} · ${d.os.kernel}`;$('hdrClock').textContent=d.os.now_local;
+  $('kpiMarco').textContent=d.marco_inicial.data_local;$('kpiDias').textContent=`${d.marco_inicial.dias_em_operacao} days`;
+  $('kpiUptime').textContent=d.uptime.human;$('kpiLoad').textContent=`load ${d.loadavg['1m']} / ${d.loadavg['5m']} / ${d.loadavg['15m']}`;
+  $('kpiTemp').textContent=d.temperaturas['cpu-thermal']!=null?`${d.temperaturas['cpu-thermal']} °C`:'--';
+  $('kpiCpu').textContent=`CPU: ${d.cpu_pct}% · Net ↓${d.rede_atual.rx_kbps} ↑${d.rede_atual.tx_kbps} KB/s`;
+  $('kpiRam').textContent=`${d.memoria.used_mib} / ${d.memoria.total_mib} MiB`;$('barRam').style.width=d.memoria.percent+'%';
+  $('kpiDisk').textContent=`${d.disco.used_gib} / ${d.disco.total_gib} GiB`;$('barDisk').style.width=d.disco.percent+'%';
+  $('hostsBox').innerHTML=d.maquinas.itens.map(m=>`<div class="host-card"><strong>${esc(m.nome)}</strong> <span class="pill ${m.online?'pill-ok':'pill-err'}">${m.online?'ONLINE':'OFFLINE'}</span><div class="muted"><code>${esc(m.host)}:${m.porta}</code> · <code>${esc(m.mac)}</code></div></div>`).join('');
+  $('svcBody').innerHTML=d.servicos.map(s=>`<tr><td><code>${esc(s.unit)}</code></td><td><span class="pill ${s.active==='active'||s.unit==='alexa-sqs.service'?'pill-ok':'pill-err'}">${esc(s.active)}</span></td><td>${esc(s.enabled)}</td><td>${s.memory_mib!=null?s.memory_mib+' MiB':'-'}</td></tr>`).join('');
+}
+async function loadTab(){
+  if(tab==='access'){const d=await(await fetch('/api/access?limit=80')).json();$('sshBox').innerHTML=d.eventos.map(e=>`<div class="log-row"><span>${esc(e.ts)}</span><span>${esc(e.tipo.toUpperCase())} ${esc(e.ip)}</span><span>${esc(e.mensagem)}</span></div>`).join('')||'<div style="padding:14px">No SSH events</div>';}
+  if(tab==='commands'){const d=await(await fetch('/api/commands?limit=100')).json();$('cmdBody').innerHTML=d.itens.map(c=>`<tr><td>${esc(c.recebido_em)}</td><td>${esc(c.computador)}</td><td>${esc(c.operacao)}</td><td>${esc(c.status)}</td><td>${esc(c.resultado)}</td></tr>`).join('')||'<tr><td colspan="5">Empty (clean database)</td></tr>';}
+  if(tab==='logs'){const d=await(await fetch('/api/logs?unit=all&limit=100')).json();$('logsBox').innerHTML=d.itens.map(x=>`<div class="log-row"><span>${esc(x.ts)}</span><span>${esc(x.unit)}</span><span>${esc(x.message)}</span></div>`).join('');}
+}
+$('btnRefresh').onclick=()=>{loadOverview();loadTab()};loadOverview();loadTab();setInterval(()=>{loadOverview();loadTab()},5000);
+</script>
+</body></html>

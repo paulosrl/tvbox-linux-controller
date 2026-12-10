@@ -1,0 +1,12 @@
+# /etc/systemd/system/alexa-sqs.timer
+[Unit]
+Description=Alexa SQS Power Command Consumer Timer
+
+[Timer]
+OnBootSec=15s
+OnUnitInactiveSec=10s
+AccuracySec=1s
+Unit=alexa-sqs.service
+
+[Install]
+WantedBy=timers.target

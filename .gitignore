@@ -1,0 +1,22 @@
+# Secrets, environment files, keys, databases, logs and local backups
+.env
+*.env
+!*.env.example
+*.key
+*.pem
+credentials
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+*.bak-*
+*.log
+*.tar.gz
+*.sha256
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+snapshots/
+.DS_Store
+Thumbs.db

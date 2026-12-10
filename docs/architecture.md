@@ -1,0 +1,30 @@
+# Architecture & Data Flow
+
+**Language:** 🇺🇸 English | [🇧🇷 Português](architecture.pt-BR.md)
+
+## Components
+
+1. **Controller (`192.0.2.10`):** ARM64 Amlogic S905X4, 2 GB RAM, 16 GB eMMC, Debian 13 (Trixie), Ethernet-connected. Runs:
+   - `alexa-status-api.service`: HTTP status API on `127.0.0.1:8765`, published over HTTPS via Tailscale Funnel (`443 -> 8765`).
+   - `alexa-sqs.timer` + `alexa-sqs.service`: polls AWS SQS every 10 s, verifies HMAC-SHA256 signature, enforces local permissions, deduplicates in SQLite (`/var/lib/alexa-sqs/comandos.db`), and invokes local WOL/SSH control scripts.
+   - `telegram-bot.service`: independent Telegram control channel.
+   - `admin-panel.service`: LAN-only (`192.0.2.10:8780`) read-only telemetry and audit UI.
+2. **AWS Cloud (e.g., `us-east-2`):**
+   - **Lambda (Python 3.13):** receives Alexa Skill requests. Calls the controller status API synchronously over HTTPS for status queries; publishes HMAC-SHA256 signed JSON payloads to SQS for power-on/power-off commands.
+   - **SQS Standard Queue:** encrypted with SSE-SQS, 120 s consumer visibility timeout.
+   - **IAM:** separate least-privilege policies for Lambda (`sqs:SendMessage`) and controller (`sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:GetQueueAttributes`).
+3. **Target Hosts (`desktop` `192.0.2.20`, `server` `192.0.2.30`):**
+   - Wake-on-LAN enabled in BIOS and OS network stack.
+   - OpenSSH restricted to the controller's LAN IP (`desktop`) and restricted `sudoers.d` (`server`).
+
+## State Machine (SQLite on Controller)
+
+Each SQS command carries a UUID v4 and ISO-8601 UTC timestamp (`-30 s <= age <= 60 s`).
+
+```text
+PENDENTE ──► EM_EXECUCAO ──► CONCLUIDO
+    │             ├──► FALHOU
+    └──► FALHOU   └──► INCERTO  (never auto-retried)
+```
+
+`CONCLUIDO` indicates that the local WOL or SSH command returned exit code `0`, not that the target OS finished booting or powering off.

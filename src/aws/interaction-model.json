@@ -1,0 +1,119 @@
+{
+    "interactionModel": {
+        "languageModel": {
+            "invocationName": "comando inteligente",
+            "intents": [
+                {
+                    "name": "AMAZON.CancelIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.HelpIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.StopIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.NavigateHomeIntent",
+                    "samples": []
+                },
+                {
+                    "name": "LigarComputadorIntent",
+                    "slots": [
+                        {
+                            "name": "computador",
+                            "type": "ComputadorType"
+                        }
+                    ],
+                    "samples": [
+                        "ligar {computador}"
+                    ]
+                },
+                {
+                    "name": "DesligarComputadorIntent",
+                    "slots": [
+                        {
+                            "name": "computador",
+                            "type": "ComputadorType"
+                        }
+                    ],
+                    "samples": [
+                        "desligar {computador}"
+                    ]
+                },
+                {
+                    "name": "ConsultarStatusIntent",
+                    "slots": [
+                        {
+                            "name": "computador",
+                            "type": "ComputadorType"
+                        }
+                    ],
+                    "samples": [
+                        "como está o {computador}",
+                        "verificar o {computador}",
+                        "verificar {computador}",
+                        "status do {computador}",
+                        "status {computador}",
+                        "consulta {computador}",
+                        "consultar o {computador}",
+                        "consultar {computador}",
+                        "verificar status do {computador}",
+                        "o {computador} está ligado"
+                    ]
+                }
+            ],
+            "types": [
+                {
+                    "name": "ComputadorType",
+                    "values": [
+                        {
+                            "name": {
+                                "value": "Server"
+                            }
+                        },
+                        {
+                            "name": {
+                                "value": "Desktop"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "dialog": {
+            "intents": [
+                {
+                    "name": "DesligarComputadorIntent",
+                    "confirmationRequired": true,
+                    "prompts": {
+                        "confirmation": "Confirm.Intent.294524728284"
+                    },
+                    "slots": [
+                        {
+                            "name": "computador",
+                            "type": "ComputadorType",
+                            "confirmationRequired": false,
+                            "elicitationRequired": false,
+                            "prompts": {}
+                        }
+                    ]
+                }
+            ],
+            "delegationStrategy": "ALWAYS"
+        },
+        "prompts": [
+            {
+                "id": "Confirm.Intent.294524728284",
+                "variations": [
+                    {
+                        "type": "PlainText",
+                        "value": "Você confirma que deseja desligar o {computador} ?"
+                    }
+                ]
+            }
+        ]
+    }
+}

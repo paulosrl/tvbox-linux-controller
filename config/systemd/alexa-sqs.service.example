@@ -1,0 +1,24 @@
+# /etc/systemd/system/alexa-sqs.service
+[Unit]
+Description=Alexa SQS Power Command Consumer
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+WorkingDirectory=/opt/alexa-sqs
+Environment=AWS_SHARED_CREDENTIALS_FILE=/etc/alexa-aws/credentials
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/alexa-aws-venv/bin/python /opt/alexa-sqs/consumer.py
+TimeoutStartSec=45
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/alexa-sqs
+
+[Install]
+WantedBy=multi-user.target

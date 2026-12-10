@@ -1,0 +1,111 @@
+# TV Box Linux Controller
+
+**Idioma:** [🇺🇸 English](README.md) | 🇧🇷 Português (Brasil)
+
+Transforme uma TV Box ARM64 de baixo consumo rodando Debian Linux em um controlador sempre ligado na rede local para gerenciar energia e status das suas máquinas — com **Wake-on-LAN (ligar)**, **SSH (desligar / reiniciar)** e **consulta de status TCP/SSH** via **Telegram** e **Amazon Alexa (AWS Lambda + SQS)**, além de um **Painel Web Administrativo e de Telemetria restrito à LAN**.
+
+> **Escopo estrito do projeto:** o controlador gerencia apenas energia e status online/offline dos hosts autorizados (`desktop`, `server`). Ele não acessa, lista nem inspeciona aplicações, arquivos ou bancos de dados internos dessas máquinas. O único banco de dados da arquitetura é um arquivo SQLite local no `controller`.
+
+---
+
+## Arquitetura
+
+```text
+[Echo / Alexa clássica] ──► [Skill Alexa Custom] ──► [AWS Lambda (Python 3.13)]
+                                                           │
+        ┌── Consulta de status (HTTPS + Bearer 256-bit) ───┤
+        │                                                  └── Ligar / Desligar (HMAC-SHA256 + Confirmação)
+        ▼                                                                     ▼
+[Tailscale Funnel :443]                                            [Fila AWS SQS Standard]
+        │                                                                     │
+        ▼                                                                     ▼ (timer systemd)
+[API Status 127.0.0.1:8765]                                        [Consumidor SQS + SQLite]
+        └───────────────────────► [ controller · Debian 13 ] ◄────────────────┘
+                                     ▲            │        │
+  [Bot Telegram (mobile)] ───────────┘            │        ├──► [ desktop · 192.0.2.20 ] (WOL / SSH)
+  [Painel Admin LAN :8780] ◄── (somente LAN)      │        └──► [ server  · 192.0.2.30 ] (WOL / SSH)
+```
+
+---
+
+## Hardware e Ambiente (Especificação de Referência)
+
+| Papel | Especificação / SO | IP LAN (exemplo) | MAC (exemplo) |
+| :--- | :--- | :--- | :--- |
+| `controller` | ARM64 Amlogic S905X4, 2 GB RAM, 16 GB eMMC, Ethernet 100 Mbps · Debian 13 (Trixie) | `192.0.2.10` | `00:00:5E:00:53:10` |
+| `desktop` | Windows 11 Pro + OpenSSH Server (WOL ativo na BIOS e NIC) | `192.0.2.20` | `00:00:5E:00:53:20` |
+| `server` | Linux (base Ubuntu/Mint) + OpenSSH + `sudoers.d` restrito | `192.0.2.30` | `00:00:5E:00:53:30` |
+| `mobile` | Smartphone com Telegram e cliente Tailscale | — | — |
+
+*(Todos os IPs e MACs deste repositório seguem faixas fictícias de documentação RFC 5737 / RFC 7042.)*
+
+---
+
+## Principais Recursos
+
+- **Controle de energia via Wake-on-LAN e SSH:** ligar (`wakeonlan`), reiniciar/desligar com chaves ED25519 dedicadas, firewall SSH restrito ao IP do `controller` (`desktop`) e `sudoers.d` com `NOPASSWD` limitado apenas a `/usr/sbin/reboot` e `/usr/sbin/poweroff` (`server`).
+- **Integração por voz com Alexa (AWS Lambda + SQS):**
+  - Consulta de status em tempo real via HTTPS (Tailscale Funnel → API local endurecida com token Bearer de 256 bits, rate limit e timeout de 5 s).
+  - Comandos de energia assinados (`HMAC-SHA256`, janela de expiração de 60 s, deduplicação por UUID no SQLite e confirmação verbal assinada obrigatória para desligar).
+  - Menor privilégio no IAM: Lambda possui somente `sqs:SendMessage`; usuário do controlador possui apenas `ReceiveMessage`, `DeleteMessage` e `GetQueueAttributes`.
+- **Bot Telegram:** interface remota independente com restrição por ID autorizado e confirmação para ações destrutivas.
+- **Painel Web Administrativo & Telemetria somente LAN (`src/admin-panel/`):**
+  - Biblioteca padrão Python 3 pura (zero dependências externas, ~15 MiB de RAM).
+  - HTTP somente leitura (`POST`/`PUT`/`DELETE` retornam `405`), vinculado exclusivamente à interface LAN (inacessível via Tailscale e nunca exposto no Tailscale Funnel).
+  - Telemetria em tempo real (CPU, temperatura SoC/DDR, RAM, eMMC), gráficos SVG de 15 minutos em memória (sem desgaste de escrita no eMMC), marco inicial do SO, saúde dos serviços systemd, logs de acesso SSH, histórico de comandos SQLite e visualizador `journalctl`.
+
+---
+
+## Capturas e Hardware
+
+### Painel Web Administrativo e Telemetria (somente LAN)
+![Painel web administrativo e telemetria somente leitura restrito à LAN](images/admin-dashboard.jpg)
+
+### Hardware do Controlador
+![Hardware do controlador ARM64 (2 GB RAM, 16 GB eMMC, Ethernet e botões UPDATE/RESET)](images/controller-hardware.jpg)
+
+*(Todas as capturas e fotos foram sanitizadas com IPs/MACs fictícios de documentação e etiquetas removidas. Consulte [`images/README.md`](images/README.md).)*
+
+---
+
+## Início Rápido
+
+1. **Preparar o `controller`:** instalar o Debian 13 no eMMC (ver créditos abaixo), configurar reservas DHCP no roteador, instalar `wakeonlan`, `curl` e `tailscale`.
+2. **Configurar as máquinas alvo:**
+   - Ativar Wake-on-LAN na BIOS (`ErP Ready = Disabled`, `Power On By PCI-E = Enabled`) e no SO.
+   - Instalar chaves SSH exclusivas do `controller` para `desktop` e `server`.
+   - Restringir o `sudoers.d` do `server` apenas para `/usr/sbin/reboot, /usr/sbin/poweroff`.
+3. **Copiar arquivos de exemplo e personalizar:**
+   - Copiar `config/*.example` e `config/systemd/*.example`, ajustar IPs/MACs/usuários e gerar segredos novos de 256 bits (`python3 -c "import secrets; print(secrets.token_hex(32))"`).
+4. **Ativar serviços no `controller`:**
+   - API de status (`src/alexa-status-api/server.py`) + `tailscale funnel --bg 8765`
+   - Consumidor SQS (`src/alexa-sqs/`) + timer systemd
+   - Painel Administrativo LAN (`src/admin-panel/`)
+5. **Configurar AWS e Skill Alexa:** consulte [`docs/setup-guide.pt-BR.md`](docs/setup-guide.pt-BR.md) e [`src/aws/README.md`](src/aws/README.md).
+6. **Rodar auditoria de privacidade antes do push:**
+   ```bash
+   python3 scripts/audit-public.py
+   ```
+
+---
+
+## Lições Importantes
+
+- **Incompatibilidade com Alexa+ (Acesso Antecipado):** skills personalizadas podem funcionar no simulador do Developer Console e falhar silenciosamente em dispositivos físicos Echo rodando *Alexa+ Acesso Antecipado*. Voltar o Echo para a **Alexa clássica** resolveu 100% dos comandos de voz. Sempre valide no dispositivo físico.
+- **Hardening systemd vs. chaves SSH:** `ProtectHome=true` impede a leitura das chaves em `/root/.ssh`. Use um drop-in systemd com `ProtectHome=read-only` na unidade do consumidor SQS.
+- **Desligamento forçado no Windows:** `shutdown.exe /f` encerra programas sem salvar. Avalie se `/f` faz sentido para o seu uso.
+
+---
+
+## Documentação
+
+- [Arquitetura e Fluxo de Dados](docs/architecture.pt-BR.md) · ([EN](docs/architecture.md))
+- [Guia Passo a Passo de Implantação](docs/setup-guide.pt-BR.md) · ([EN](docs/setup-guide.md))
+- [Segurança e Lições Aprendidas](docs/security-and-lessons.pt-BR.md) · ([EN](docs/security-and-lessons.md))
+
+---
+
+## Créditos e Referências
+
+- Scripts e guia de boot Debian no eMMC ARM64: [github.com/gabclima/b13](https://github.com/gabclima/b13)
+- Documentações oficiais: Debian Linux, systemd, OpenSSH, Tailscale (ACL/Grants e Funnel), AWS Lambda, AWS SQS, AWS IAM, Amazon Alexa Skills Kit e Telegram Bot API.
