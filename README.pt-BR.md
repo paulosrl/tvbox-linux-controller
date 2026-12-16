@@ -125,7 +125,21 @@ Transforme uma TV Box ARM64 de baixo consumo rodando Debian Linux em um controla
 
 Comandos reais de ligar pela Alexa e pelo Telegram são registrados no SQLite existente: recebido, WOL enviado, host acessível e pronto. O painel LAN atualiza a linha do tempo no tema selecionado. Se o host já estiver ligado, o WOL é omitido; falhas e tempos esgotados aparecem separadamente. Comandos simulados não são registrados.
 
-Instale todos os arquivos de `src/alexa-sqs/` em `/opt/alexa-sqs`, atualize os scripts de controle e o bot e copie `config/prepare-computer.env.example` para `/etc/prepare-computer.env`. Instale os exemplos atualizados das unidades SQS e Telegram e `config/systemd/boot-monitor.service.example`; recarregue o systemd, reinicie os serviços existentes e habilite/inicie `boot-monitor.service`. O monitor precisa acessar `/var/lib/alexa-sqs/comandos.db` e `/etc/alexa-status-api/token`; o exemplo usa root. A tabela SQLite é criada automaticamente, sem alterar os comandos existentes.
+Instale todos os arquivos de `src/alexa-sqs/` em `/opt/alexa-sqs`, atualize os scripts de controle e o bot e copie `config/prepare-computer.env.example` para `/etc/prepare-computer.env`. Instale os exemplos atualizados das unidades SQS e Telegram e `config/systemd/boot-monitor.service.example`. O monitor usa apenas a biblioteca padrão do Python e executa como o usuário dedicado `boot-monitor`. A tabela SQLite é criada automaticamente, sem alterar os comandos existentes.
+
+Antes de iniciar o monitor, instale o pacote Debian `acl`, pare o timer e o consumidor SQS, o bot Telegram e o monitor caso esteja ativo, e crie a conta com as permissões necessárias:
+
+```bash
+sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin boot-monitor
+sudo setfacl -m u:boot-monitor:--x /etc/alexa-status-api
+sudo setfacl -m u:boot-monitor:r-- /etc/alexa-status-api/token
+sudo setfacl -m u:boot-monitor:rwx,d:u:boot-monitor:rwX /var/lib/alexa-sqs
+for f in /var/lib/alexa-sqs/comandos.db /var/lib/alexa-sqs/comandos.db-journal /var/lib/alexa-sqs/comandos.db-wal /var/lib/alexa-sqs/comandos.db-shm; do
+  if [ -e "$f" ]; then sudo setfacl -m u:boot-monitor:rw- "$f"; fi
+done
+```
+
+A ACL padrão do diretório cobre novos arquivos SQLite; revise as ACLs existentes antes dos comandos e reaplique a ACL do token quando ele for substituído. A conta também precisa acessar e ler `/opt/alexa-sqs` e executar `/usr/bin/python3`. O systemd lê `/etc/telegram-bot.env` ao iniciar o serviço, portanto a conta não precisa acessar esse arquivo diretamente. Recarregue o systemd, reinicie os serviços existentes e habilite/inicie `boot-monitor.service`.
 
 `BOOT_TIMEOUT_SECONDS` tem padrão 180; `BOOT_TELEGRAM_ENABLED` tem padrão `true`. Para notificações, configure `/etc/telegram-bot.env` a partir do exemplo, mantenha-o restrito ao root e reinicie o monitor após mudar a configuração. Use `false` para desativar notificações. Falhas são registradas e a entrega é repetida enquanto o monitor estiver ativo; uma interrupção entre o envio e o registro pode causar duplicatas.
 
