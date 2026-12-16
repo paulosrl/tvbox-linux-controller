@@ -108,7 +108,7 @@ Transforme uma TV Box ARM64 de baixo consumo rodando Debian Linux em um controla
    - Instalar chaves SSH exclusivas do `controller` para `desktop` e `server`.
    - Restringir o `sudoers.d` do `server` apenas para `/usr/sbin/reboot, /usr/sbin/poweroff`.
 3. **Copiar arquivos de exemplo e personalizar:**
-   - Copiar `config/*.example` e `config/systemd/*.example`, ajustar IPs/MACs/usuários e gerar segredos novos de 256 bits (`python3 -c "import secrets; print(secrets.token_hex(32))"`).
+   - Revisar `config/*.example` e `config/systemd/*.example` antes de instalar apenas os necessários. Não sobrescreva serviços ou credenciais existentes; em uma nova instalação, ajuste os exemplos e gere segredos novos de 256 bits (`python3 -c "import secrets; print(secrets.token_hex(32))"`).
 4. **Ativar serviços no `controller`:**
    - API de status (`src/alexa-status-api/server.py`) + `tailscale funnel --bg 8765`
    - Consumidor SQS (`src/alexa-sqs/`) + timer systemd e monitor de inicialização
@@ -123,25 +123,15 @@ Transforme uma TV Box ARM64 de baixo consumo rodando Debian Linux em um controla
 
 ## Preparar meu computador
 
-Comandos reais de ligar pela Alexa e pelo Telegram são registrados no SQLite existente: recebido, WOL enviado, host acessível e pronto. O painel LAN atualiza a linha do tempo no tema selecionado. Se o host já estiver ligado, o WOL é omitido; falhas e tempos esgotados aparecem separadamente. Comandos simulados não são registrados.
+Comandos reais de ligar pela Alexa são registrados no SQLite: recebido, WOL enviado, host acessível e pronto. O painel LAN atualiza a linha do tempo no tema selecionado. Se o host já estiver ligado, o WOL é omitido; falhas e tempos esgotados aparecem separadamente. Comandos simulados não são registrados. O bot independente do repositório também registra tentativas, mas a integração com outro bot instalado precisa de revisão separada.
 
-Instale todos os arquivos de `src/alexa-sqs/` em `/opt/alexa-sqs`, atualize os scripts de controle e o bot e copie `config/prepare-computer.env.example` para `/etc/prepare-computer.env`. Instale os exemplos atualizados das unidades SQS e Telegram e `config/systemd/boot-monitor.service.example`. O monitor usa apenas a biblioteca padrão do Python e executa como o usuário dedicado `boot-monitor`. A tabela SQLite é criada automaticamente, sem alterar os comandos existentes.
+A instalação Debian informada usa `/opt/alexa-sqs`, `/var/lib/alexa-sqs/comandos.db`, `/etc/alexa-status-api/token` e `/opt/rede-bento-admin` (`rede-bento-admin.service`). O bot existente é `/usr/local/bin/ligapc-bot.py` (`ligapc-bot.service`), com `TOKEN` em `/etc/ligapc.env`; seus handlers autorizam o remetente por `DONO`. Não substitua o bot ou seu serviço pelos exemplos independentes do repositório nem publique o ID real do proprietário. O bot do repositório e seu ambiente usam outra configuração e não substituem diretamente a instalação existente.
 
-Antes de iniciar o monitor, instale o pacote Debian `acl`, pare o timer e o consumidor SQS, o bot Telegram e o monitor caso esteja ativo, e crie a conta com as permissões necessárias:
+Revise os exemplos com as unidades instaladas antes de implantar. `config/systemd/alexa-sqs-prepare-computer.conf.example` é um drop-in opcional do SQS; `boot-monitor.service.example` é um serviço separado, não substitui o bot nem o SQS. O monitor usa a conta dedicada `boot-monitor` e não precisa de credenciais Telegram. `BOOT_TIMEOUT_SECONDS` tem padrão 180. `BOOT_TELEGRAM_ENABLED` tem padrão `false`; mesmo com `true`, a entrega permanece bloqueada e um aviso é registrado até existir uma integração com destinatário verificado. Tentativas concluídas são marcadas como `disabled` ou `blocked_unverified`, não como enviadas, e não são reenviadas automaticamente. Valores antigos de `notified_at` não distinguem envio de uma omissão anterior e recebem `legacy_unknown`.
 
-```bash
-sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin boot-monitor
-sudo setfacl -m u:boot-monitor:--x /etc/alexa-status-api
-sudo setfacl -m u:boot-monitor:r-- /etc/alexa-status-api/token
-sudo setfacl -m u:boot-monitor:rwx,d:u:boot-monitor:rwX /var/lib/alexa-sqs
-for f in /var/lib/alexa-sqs/comandos.db /var/lib/alexa-sqs/comandos.db-journal /var/lib/alexa-sqs/comandos.db-wal /var/lib/alexa-sqs/comandos.db-shm; do
-  if [ -e "$f" ]; then sudo setfacl -m u:boot-monitor:rw- "$f"; fi
-done
-```
+Antes de qualquer implantação autorizada pelo operador, pause os escritores SQLite e o monitor antigo durante a migração, faça backup consistente do SQLite, inspecione proprietário, permissões, máscaras ACL e modo de journal, e revise o acesso ao banco, arquivos auxiliares e token de status. A conta do monitor precisa atravessar diretórios, ler e escrever no banco e journal e ler o token; nos diretórios de aplicação pertencentes ao root, precisa apenas de leitura e acesso. Permissão no arquivo SQLite abrange todo o banco, não apenas os registros de inicialização. Não altere proprietários recursivamente nem amplie ACLs sem revisão. Preserve e revise as ACLs existentes para reversão, considere a criação de journal/WAL e a rotação do token e verifique o acesso com a conta do serviço antes de iniciá-lo. O repositório não altera permissões.
 
-A ACL padrão do diretório cobre novos arquivos SQLite; revise as ACLs existentes antes dos comandos e reaplique a ACL do token quando ele for substituído. A conta também precisa acessar e ler `/opt/alexa-sqs` e executar `/usr/bin/python3`. O systemd lê `/etc/telegram-bot.env` ao iniciar o serviço, portanto a conta não precisa acessar esse arquivo diretamente. Recarregue o systemd, reinicie os serviços existentes e habilite/inicie `boot-monitor.service`.
-
-`BOOT_TIMEOUT_SECONDS` tem padrão 180; `BOOT_TELEGRAM_ENABLED` tem padrão `true`. Para notificações, configure `/etc/telegram-bot.env` a partir do exemplo, mantenha-o restrito ao root e reinicie o monitor após mudar a configuração. Use `false` para desativar notificações. Falhas são registradas e a entrega é repetida enquanto o monitor estiver ativo; uma interrupção entre o envio e o registro pode causar duplicatas.
+Para integração futura, a [documentação do Telegram](https://core.telegram.org/bots/faq#what-messages-will-my-bot-get) informa que bots recebem mensagens de conversas privadas. Uma interação privada autorizada pode fornecer uma conversa candidata, mas `DONO` autentica o remetente e não prova que o destino aceita mensagens. Uma solução futura deve verificar separadamente o remetente e a conversa privada, obter consentimento explícito, proteger e revogar o destino armazenado, tratar falhas e usar o consumidor de atualizações do bot existente. Não envie mensagens de teste nem habilite entregas sem autorização e verificação separadas.
 
 “Pronto” significa que a API autenticada confirma SSH acessível, não que os aplicativos tenham terminado de iniciar. O monitor retoma tentativas pendentes após reinício e marca como esgotadas aquelas que ultrapassaram o prazo. As mensagens existentes do bot e a conclusão dos comandos SQS continuam independentes.
 

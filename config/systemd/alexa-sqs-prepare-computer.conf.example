@@ -1,0 +1,3 @@
+# Optional /etc/systemd/system/alexa-sqs.service.d/prepare-computer.conf
+[Service]
+EnvironmentFile=-/etc/prepare-computer.env

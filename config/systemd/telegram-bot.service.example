@@ -1,3 +1,4 @@
+# Standalone repository bot example; do not replace the deployed ligapc-bot.service.
 # /etc/systemd/system/telegram-bot.service
 [Unit]
 Description=Rede Bento - Telegram Power & Status Bot

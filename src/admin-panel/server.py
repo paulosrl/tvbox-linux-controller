@@ -42,22 +42,28 @@ COMPUTADORES = {
 
 SERVICOS = [
     "telegram-bot.service",
+    "ligapc-bot.service",
     "alexa-status-api.service",
     "alexa-sqs.timer",
     "alexa-sqs.service",
     "tailscaled.service",
     "ssh.service",
     "admin-panel.service",
+    "rede-bento-admin.service",
+    "boot-monitor.service",
 ]
 
 UNITS_LOG_PERMITIDAS = {
-    "all": ["telegram-bot.service", "alexa-status-api.service", "alexa-sqs.service", "ssh.service", "tailscaled.service", "admin-panel.service"],
+    "all": ["telegram-bot.service", "ligapc-bot.service", "alexa-status-api.service", "alexa-sqs.service", "ssh.service", "tailscaled.service", "admin-panel.service", "rede-bento-admin.service", "boot-monitor.service"],
     "alexa-sqs.service": ["alexa-sqs.service"],
     "alexa-status-api.service": ["alexa-status-api.service"],
     "telegram-bot.service": ["telegram-bot.service"],
+    "ligapc-bot.service": ["ligapc-bot.service"],
     "ssh.service": ["ssh.service"],
     "tailscaled.service": ["tailscaled.service"],
     "admin-panel.service": ["admin-panel.service"],
+    "rede-bento-admin.service": ["rede-bento-admin.service"],
+    "boot-monitor.service": ["boot-monitor.service"],
 }
 
 HISTORY_LOCK = threading.Lock()
@@ -311,10 +317,11 @@ def sampler_loop():
 
 def ler_servicos():
     lista = []
+    load_states = {}
     for svc in SERVICOS:
         rc, out, _ = run_cmd([
             "systemctl", "show", svc,
-            "--property=ActiveState,SubState,UnitFileState,MemoryCurrent,ActiveEnterTimestamp,NextElapseUSecRealtime,LastTriggerUSec"
+            "--property=LoadState,ActiveState,SubState,UnitFileState,MemoryCurrent,ActiveEnterTimestamp,NextElapseUSecRealtime,LastTriggerUSec"
         ], timeout=3)
         props = {}
         if rc == 0:
@@ -322,6 +329,7 @@ def ler_servicos():
                 if "=" in line:
                     k, v = line.split("=", 1)
                     props[k] = v
+        load_states[svc] = props.get("LoadState", "unknown")
         mem_raw = props.get("MemoryCurrent", "")
         mem_mb = None
         if mem_raw.isdigit() and int(mem_raw) < (1 << 60):
@@ -336,7 +344,22 @@ def ler_servicos():
             "next_trigger": props.get("NextElapseUSecRealtime", "") if svc.endswith(".timer") else "",
             "last_trigger": props.get("LastTriggerUSec", "") if svc.endswith(".timer") else "",
         })
-    return lista
+    alternatives = {
+        "telegram-bot.service": "ligapc-bot.service",
+        "ligapc-bot.service": "telegram-bot.service",
+        "admin-panel.service": "rede-bento-admin.service",
+        "rede-bento-admin.service": "admin-panel.service",
+    }
+    return [
+        item for item in lista
+        if not (
+            load_states[item["unit"]] == "not-found"
+            and (
+                item["unit"] == "boot-monitor.service"
+                or load_states.get(alternatives.get(item["unit"])) == "loaded"
+            )
+        )
+    ]
 
 
 def testar_porta_tcp(host, porta, timeout=1.2):

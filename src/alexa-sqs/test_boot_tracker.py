@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import closing
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -127,17 +128,121 @@ class BootTrackerTests(unittest.TestCase):
         self.assertEqual(result["itens"][0]["machine"], "Desktop")
         self.assertNotIn("id", result["itens"][0])
 
-    def test_telegram_ready_message(self):
-        attempt = {"machine": "Desktop", "received_at": 1000, "ready_at": 1038, "failure": None}
-        response = Mock()
-        response.__enter__ = Mock(return_value=response)
-        response.__exit__ = Mock(return_value=False)
-        response.read.return_value = b'{"ok": true}'
-        with patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "placeholder", "AUTHORIZED_CHAT_ID": "placeholder"}):
-            with patch("boot_monitor.urllib.request.urlopen", return_value=response) as urlopen:
-                boot_monitor.notify(attempt)
-        request = urlopen.call_args.args[0]
-        self.assertIn(b"Desktop ready in 38 s", request.data)
+    def test_admin_logs_accept_deployed_and_existing_service_names(self):
+        path = Path(__file__).resolve().parent.parent / "admin-panel" / "server.py"
+        spec = importlib.util.spec_from_file_location("test_admin_server", path)
+        admin = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(admin)
+        with patch.object(admin, "run_cmd", return_value=(0, "", "")) as run:
+            for name in ("ligapc-bot.service", "rede-bento-admin.service", "telegram-bot.service"):
+                admin.ler_logs_servicos(name)
+                self.assertEqual(run.call_args.args[0][-2:], ["-u", name])
+
+    def test_admin_hides_missing_service_aliases_when_alternative_exists(self):
+        path = Path(__file__).resolve().parent.parent / "admin-panel" / "server.py"
+        spec = importlib.util.spec_from_file_location("test_admin_server", path)
+        admin = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(admin)
+        missing = {"telegram-bot.service", "admin-panel.service", "boot-monitor.service"}
+
+        def fake_systemctl(command, timeout):
+            state = "not-found" if command[2] in missing else "loaded"
+            return 0, f"LoadState={state}\nActiveState=active", ""
+
+        with patch.object(admin, "run_cmd", side_effect=fake_systemctl):
+            services = {item["unit"] for item in admin.ler_servicos()}
+        self.assertIn("ligapc-bot.service", services)
+        self.assertIn("rede-bento-admin.service", services)
+        self.assertFalse(services & missing)
+
+    def test_disabled_notifications_do_not_claim_delivery(self):
+        self.tracker.start("request", "Desktop", 180)
+        self.tracker.fail("request", "timeout")
+        with patch.dict(os.environ, {}, clear=True), \
+             patch("boot_monitor.urllib.request.urlopen") as urlopen:
+            enabled = boot_monitor.notification_setting()
+            boot_monitor.record_unavailable_notifications(self.tracker, enabled)
+        self.assertFalse(enabled)
+        self.assertEqual(self.row()["notification_state"], "disabled")
+        self.assertIsNone(self.row()["notified_at"])
+        self.assertEqual(self.tracker.unnotified(), [])
+        urlopen.assert_not_called()
+
+    def test_enabled_notifications_still_block_unverified_recipient(self):
+        self.tracker.start("request", "Desktop", 180)
+        self.tracker.fail("request", "timeout")
+        with patch.dict(os.environ, {"BOOT_TELEGRAM_ENABLED": "true", "TOKEN": "placeholder",
+                                     "AUTHORIZED_CHAT_ID": "placeholder"}, clear=True), \
+             patch("boot_monitor.urllib.request.urlopen") as urlopen:
+            enabled = boot_monitor.notification_setting()
+            boot_monitor.record_unavailable_notifications(self.tracker, enabled)
+        self.assertTrue(enabled)
+        self.assertEqual(self.row()["notification_state"], "blocked_unverified")
+        self.assertIsNone(self.row()["notified_at"])
+        self.assertFalse(self.tracker.mark_notified("request"))
+        urlopen.assert_not_called()
+
+    def test_notification_setting_rejects_invalid_values(self):
+        with patch.dict(os.environ, {"BOOT_TELEGRAM_ENABLED": "invalid"}, clear=True):
+            with self.assertRaises(ValueError):
+                boot_monitor.notification_setting()
+
+    def test_legacy_notification_status_is_not_assumed_sent(self):
+        path = os.path.join(self.tmp.name, "legacy-boot.db")
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute("""
+                CREATE TABLE boot_attempts (
+                    id TEXT PRIMARY KEY, machine TEXT NOT NULL, received_at REAL NOT NULL,
+                    deadline_at REAL NOT NULL, wol_sent_at REAL, wol_skipped INTEGER DEFAULT 0,
+                    reachable_at REAL, ready_at REAL, failed_at REAL, failure TEXT, notified_at REAL
+                )
+            """)
+            db.execute("INSERT INTO boot_attempts (id, machine, received_at, deadline_at, ready_at, notified_at) "
+                       "VALUES ('old', 'Desktop', 1, 181, 2, 3)")
+            db.execute("INSERT INTO boot_attempts (id, machine, received_at, deadline_at, failed_at, failure) "
+                       "VALUES ('pending', 'Server', 1, 181, 181, 'timeout')")
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            trackers = list(pool.map(lambda _: BootTracker(path, clock=lambda: self.now), range(4)))
+        tracker = trackers[0]
+        self.assertEqual([row["id"] for row in tracker.unnotified()], ["pending"])
+        with closing(sqlite3.connect(path)) as db:
+            self.assertEqual(db.execute("SELECT notified_at, notification_state FROM boot_attempts "
+                                        "WHERE id = 'old'").fetchone(), (3, "legacy_unknown"))
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute("INSERT INTO boot_attempts (id, machine, received_at, deadline_at, ready_at, notified_at) "
+                       "VALUES ('old-writer', 'Desktop', 1, 181, 2, 4)")
+        BootTracker(path)
+        with closing(sqlite3.connect(path)) as db:
+            self.assertEqual(db.execute("SELECT notification_state FROM boot_attempts "
+                                        "WHERE id = 'old-writer'").fetchone()[0], "legacy_unknown")
+
+    def test_existing_bot_rejects_unauthorized_sender(self):
+        path = Path(__file__).resolve().parent.parent / "telegram-bot" / "bot.py"
+        spec = importlib.util.spec_from_file_location("test_telegram_bot", path)
+        bot = importlib.util.module_from_spec(spec)
+        with patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "placeholder", "AUTHORIZED_CHAT_ID": "1"}):
+            spec.loader.exec_module(bot)
+        with patch.object(bot, "responder") as respond, patch.object(bot, "ligar_desktop") as power_on, \
+             patch.object(bot, "responder_callback") as callback_response:
+            bot.tratar_mensagem({"from": {"id": 2}, "chat": {"id": 3, "type": "private"},
+                                 "text": "ligar desktop"})
+            bot.tratar_callback({"from": {"id": 2}})
+        respond.assert_not_called()
+        power_on.assert_not_called()
+        callback_response.assert_not_called()
+
+    def test_existing_bot_group_message_does_not_create_recipient(self):
+        path = Path(__file__).resolve().parent.parent / "telegram-bot" / "bot.py"
+        spec = importlib.util.spec_from_file_location("test_telegram_bot", path)
+        bot = importlib.util.module_from_spec(spec)
+        with patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "placeholder", "AUTHORIZED_CHAT_ID": "1"}):
+            spec.loader.exec_module(bot)
+        with patch.object(bot, "responder") as respond, patch.object(bot, "porta_aberta", return_value=True), \
+             patch("boot_monitor.urllib.request.urlopen") as urlopen:
+            bot.tratar_mensagem({"from": {"id": 1}, "chat": {"id": -1, "type": "group"},
+                                 "text": "status desktop"})
+        respond.assert_called_once()
+        urlopen.assert_not_called()
 
     def test_telegram_power_on_tracks_already_online(self):
         path = Path(__file__).resolve().parent.parent / "telegram-bot" / "bot.py"

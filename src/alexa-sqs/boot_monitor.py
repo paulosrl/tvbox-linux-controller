@@ -37,29 +37,6 @@ def status_ready(machine):
     return result.get("computador") == machine and result.get("estado") == "ligado"
 
 
-def notify(attempt):
-    token = os.environ.get("TELEGRAM_BOT_TOKEN")
-    chat_id = os.environ.get("AUTHORIZED_CHAT_ID")
-    if not token or not chat_id:
-        raise ValueError("Telegram credentials are not configured")
-    if attempt["ready_at"] is not None:
-        seconds = max(0, round(attempt["ready_at"] - attempt["received_at"]))
-        text = f'{attempt["machine"]} ready in {seconds} s'
-    elif attempt["failure"] == "timeout":
-        text = f'{attempt["machine"]} failed to become ready before timeout'
-    else:
-        text = f'{attempt["machine"]} Wake-on-LAN command failed or could not be confirmed'
-    body = json.dumps({"chat_id": chat_id, "text": text}).encode("utf-8")
-    request = urllib.request.Request(
-        f"https://api.telegram.org/bot{token}/sendMessage",
-        data=body, headers={"Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(request, timeout=10) as response:
-        result = json.load(response)
-    if not result.get("ok"):
-        raise RuntimeError("Telegram rejected notification")
-
-
 def check_pending(tracker, now=time.time):
     for attempt in tracker.pending():
         identifier = attempt["id"]
@@ -79,22 +56,27 @@ def check_pending(tracker, now=time.time):
             print(f"Status API check failed: {type(exc).__name__}", flush=True)
 
 
-def main():
-    enabled = os.environ.get("BOOT_TELEGRAM_ENABLED", "true").lower()
+def notification_setting():
+    enabled = os.environ.get("BOOT_TELEGRAM_ENABLED", "false").lower()
     if enabled not in ("true", "false"):
         raise ValueError("BOOT_TELEGRAM_ENABLED must be true or false")
+    return enabled == "true"
+
+
+def record_unavailable_notifications(tracker, enabled):
+    reason = "blocked_unverified" if enabled else "disabled"
+    for attempt in tracker.unnotified():
+        tracker.skip_notification(attempt["id"], reason)
+
+
+def main():
+    enabled = notification_setting()
+    if enabled:
+        print("Telegram notifications are blocked: recipient handling is not verified", flush=True)
     tracker = BootTracker()
     while True:
         check_pending(tracker)
-        for attempt in tracker.unnotified():
-            if enabled == "true":
-                try:
-                    notify(attempt)
-                    tracker.mark_notified(attempt["id"])
-                except (OSError, ValueError, KeyError, RuntimeError, urllib.error.URLError) as exc:
-                    print(f"Telegram notification failed; check credentials and connectivity: {type(exc).__name__}", flush=True)
-            else:
-                tracker.mark_notified(attempt["id"])
+        record_unavailable_notifications(tracker, enabled)
         time.sleep(INTERVAL)
 
 

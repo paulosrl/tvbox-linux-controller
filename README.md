@@ -108,7 +108,7 @@ Turn an always-on low-power ARM64 TV Box running Debian Linux into a local netwo
    - Install dedicated SSH keys from `controller` to `desktop` and `server`.
    - Restrict `server` sudoers to `/usr/sbin/reboot, /usr/sbin/poweroff`.
 3. **Copy example configs & customize:**
-   - Copy files from `config/*.example` and `config/systemd/*.example`, replacing placeholder IPs, MACs, usernames, and generating fresh 256-bit secrets (`python3 -c "import secrets; print(secrets.token_hex(32))"`).
+   - Review `config/*.example` and `config/systemd/*.example` before installing only those needed. Do not overwrite existing services or credentials; replace placeholders and generate fresh 256-bit secrets when setting up a new installation (`python3 -c "import secrets; print(secrets.token_hex(32))"`).
 4. **Deploy services on `controller`:**
    - Status API (`src/alexa-status-api/server.py`) + `tailscale funnel --bg 8765`
    - SQS Consumer (`src/alexa-sqs/`) + systemd timer and boot monitor
@@ -123,27 +123,17 @@ Turn an always-on low-power ARM64 TV Box running Debian Linux into a local netwo
 
 ## Prepare my computer
 
-Real Alexa and Telegram power-on requests are tracked in the existing SQLite database: received, WOL sent, host reachable, and ready. The LAN panel refreshes the timeline using its selected theme. An already-online host skips WOL; failed commands and timeouts are shown separately. Simulated commands are not tracked.
+Real Alexa power-on requests are tracked in SQLite: received, WOL sent, host reachable, and ready. The LAN panel refreshes the timeline using its selected theme. An already-online host skips WOL; failures and timeouts are separate. Simulated commands are not tracked. The repository's standalone bot also includes tracking, but integration with a different deployed bot must be reviewed separately.
 
-Deploy all `src/alexa-sqs/` files to `/opt/alexa-sqs`, install the updated controller scripts and Telegram bot, and copy `config/prepare-computer.env.example` to `/etc/prepare-computer.env`. Install the updated SQS and Telegram unit examples and `config/systemd/boot-monitor.service.example`. The monitor uses only Python's standard library and runs as the dedicated `boot-monitor` user. The SQLite table is created automatically, without changing existing command records.
+The supplied Debian deployment uses `/opt/alexa-sqs`, `/var/lib/alexa-sqs/comandos.db`, `/etc/alexa-status-api/token`, and `/opt/rede-bento-admin` (`rede-bento-admin.service`). Its existing bot is `/usr/local/bin/ligapc-bot.py` (`ligapc-bot.service`), with `TOKEN` in `/etc/ligapc.env`; its handlers authorize senders against `DONO`. Do not replace that bot or its service with the repository's standalone examples or commit its real owner ID. The repository bot and its environment example use a different configuration and are not a drop-in replacement.
 
-Before starting the monitor, install Debian's `acl` package, stop the SQS timer and consumer, Telegram bot, and monitor if running, then create the account and grant it access:
+Review the examples against the installed units before deployment. `config/systemd/alexa-sqs-prepare-computer.conf.example` is an optional SQS drop-in; `boot-monitor.service.example` is a separate service, not a replacement for the existing bot or SQS service. The monitor runs as a dedicated `boot-monitor` account and needs no Telegram credentials. `BOOT_TIMEOUT_SECONDS` defaults to 180. `BOOT_TELEGRAM_ENABLED` defaults to `false`; even if set to `true`, delivery remains blocked and a warning is logged until a verified recipient integration is implemented. Terminal attempts are marked `disabled` or `blocked_unverified`, not sent, and are not automatically replayed. Older `notified_at` values cannot distinguish a send from a previous skip and are marked `legacy_unknown`.
 
-```bash
-sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin boot-monitor
-sudo setfacl -m u:boot-monitor:--x /etc/alexa-status-api
-sudo setfacl -m u:boot-monitor:r-- /etc/alexa-status-api/token
-sudo setfacl -m u:boot-monitor:rwx,d:u:boot-monitor:rwX /var/lib/alexa-sqs
-for f in /var/lib/alexa-sqs/comandos.db /var/lib/alexa-sqs/comandos.db-journal /var/lib/alexa-sqs/comandos.db-wal /var/lib/alexa-sqs/comandos.db-shm; do
-  if [ -e "$f" ]; then sudo setfacl -m u:boot-monitor:rw- "$f"; fi
-done
-```
+Before any operator-approved deployment, quiesce existing SQLite writers and the old monitor during migration, back up SQLite using a consistent SQLite backup, inspect the existing directory and file ownership, ACL masks and journal mode, and review access to the database, sidecars and status token. The monitor account needs directory traversal, database and journal read/write access, and status-token read access; it only needs read/traverse access to root-owned application directories. SQLite permissions grant access to the entire database, not just boot records. Do not recursively change ownership or blindly widen ACLs. Preserve and review existing ACLs for rollback, account for journal/WAL creation and token rotation, and verify access under the service account before starting it. No permission changes are made by this repository.
 
-The default directory ACL covers newly created SQLite files; review existing ACLs before applying these commands and reapply the token ACL after replacing the token. The account also needs to traverse and read `/opt/alexa-sqs` and execute `/usr/bin/python3`. systemd reads `/etc/telegram-bot.env` when starting the service, so the account does not need direct access to that file. Reload systemd, restart the existing services, and enable/start `boot-monitor.service`.
+For a future notification integration, [Telegram's bot documentation](https://core.telegram.org/bots/faq#what-messages-will-my-bot-get) says bots receive messages from private chats. An authorized private interaction could provide a candidate chat, but `DONO` is a sender authorization check, not proof of a sendable destination. Any future design must verify the sender and private chat separately, obtain explicit consent, protect and revoke the stored destination, handle delivery failures, and use the existing bot's update consumer. Do not send test messages or enable delivery without separate authorization and verification.
 
-`BOOT_TIMEOUT_SECONDS` defaults to 180; `BOOT_TELEGRAM_ENABLED` defaults to `true`. For notifications, configure `/etc/telegram-bot.env` using its example, keep it root-only, and restart the monitor after changing configuration. Set notifications to `false` to disable them. Failures are logged and delivery is retried while the monitor runs; a crash between sending and recording delivery can cause a duplicate.
-
-“Ready” means that the authenticated status API confirms SSH is reachable, not that applications have finished starting. The monitor resumes pending attempts after a restart; an expired attempt becomes a timeout. Existing Telegram bot messages and SQS command completion behavior remain separate.
+“Ready” means the authenticated status API confirms SSH is reachable, not that applications have finished starting. The monitor resumes pending attempts after a restart; an expired attempt becomes a timeout. Existing bot messages and SQS command completion remain separate.
 
 ---
 

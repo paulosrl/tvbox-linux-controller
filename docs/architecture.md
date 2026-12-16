@@ -7,8 +7,8 @@
 1. **Controller (`192.0.2.10`):** ARM64 Amlogic S905X4, 2 GB RAM, 16 GB eMMC, Debian 13 (Trixie), Ethernet-connected. Runs:
    - `alexa-status-api.service`: HTTP status API on `127.0.0.1:8765`, published over HTTPS via Tailscale Funnel (`443 -> 8765`).
    - `alexa-sqs.timer` + `alexa-sqs.service`: polls AWS SQS every 10 s, verifies HMAC-SHA256 signature, enforces local permissions, deduplicates in SQLite (`/var/lib/alexa-sqs/comandos.db`), and invokes local WOL/SSH control scripts.
-   - `telegram-bot.service`: independent Telegram control channel.
-   - `admin-panel.service`: LAN-only (`192.0.2.10:8780`) read-only telemetry and audit UI.
+   - `ligapc-bot.service`: existing independent Telegram control channel; the standalone repository bot is a separate example.
+   - `rede-bento-admin.service`: LAN-only (`192.0.2.10:8780`) read-only telemetry and audit UI.
 2. **AWS Cloud (e.g., `us-east-2`):**
    - **Lambda (Python 3.13):** receives Alexa Skill requests. Calls the controller status API synchronously over HTTPS for status queries; publishes HMAC-SHA256 signed JSON payloads to SQS for power-on/power-off commands.
    - **SQS Standard Queue:** encrypted with SSE-SQS, 120 s consumer visibility timeout.
@@ -31,6 +31,6 @@ PENDENTE ──► EM_EXECUCAO ──► CONCLUIDO
 
 ## Boot readiness tracking
 
-Real Alexa and Telegram power-on requests create separate `boot_attempts` records in the same SQLite database. Their timestamps represent command receipt, successful WOL command, SSH reachability, and confirmation by the authenticated local status API. When the machine is already online, WOL is explicitly skipped. Failed WOL commands and timeout are terminal outcomes, separate from the SQS command state.
+Real Alexa power-on requests create separate `boot_attempts` records in the same SQLite database; the repository's standalone bot also supports tracking, but integration with the deployed bot has not been verified. Timestamps represent command receipt, successful WOL command, SSH reachability, and confirmation by the authenticated local status API. When the machine is already online, WOL is explicitly skipped. Failed WOL commands and timeout are terminal outcomes, separate from the SQS command state.
 
-The independent `boot-monitor.service` checks pending attempts and resumes them after restart; it does not block the SQS timer. The default deadline is 180 seconds and optional Telegram notifications report the elapsed time or failure. Delivery is retried on error and may duplicate if the monitor stops after sending but before recording delivery. The LAN-only admin panel reads a bounded recent timeline. The status API itself only checks SSH, so readiness is not application-level health.
+The independent `boot-monitor.service` checks pending attempts and resumes them after restart; it does not block the SQS timer. The default deadline is 180 seconds. Telegram readiness delivery is disabled and remains blocked even if requested until a recipient integration is verified. Disabled or blocked attempts are not marked as sent; legacy notification timestamps have unknown delivery state. The LAN-only admin panel reads a bounded recent timeline. The status API itself only checks SSH, so readiness is not application-level health.

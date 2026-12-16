@@ -14,6 +14,7 @@ class BootTracker:
         self.path = path
         self.clock = clock
         with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""
                 CREATE TABLE IF NOT EXISTS boot_attempts (
                     id TEXT PRIMARY KEY,
@@ -26,9 +27,17 @@ class BootTracker:
                     ready_at REAL,
                     failed_at REAL,
                     failure TEXT,
-                    notified_at REAL
+                    notified_at REAL,
+                    notification_state TEXT
                 )
             """)
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(boot_attempts)")}
+            if "notification_state" not in columns:
+                db.execute("ALTER TABLE boot_attempts ADD COLUMN notification_state TEXT")
+            db.execute(
+                "UPDATE boot_attempts SET notification_state = 'legacy_unknown' "
+                "WHERE notified_at IS NOT NULL AND notification_state IS NULL"
+            )
 
     def connect(self):
         db = sqlite3.connect(self.path, timeout=10)
@@ -89,16 +98,28 @@ class BootTracker:
     def unnotified(self):
         with closing(self.connect()) as db, db:
             return [dict(row) for row in db.execute(
-                "SELECT * FROM boot_attempts WHERE notified_at IS NULL AND "
+                "SELECT * FROM boot_attempts WHERE notified_at IS NULL AND notification_state IS NULL AND "
                 "(ready_at IS NOT NULL OR failed_at IS NOT NULL) ORDER BY received_at"
             )]
 
     def mark_notified(self, identifier):
         with closing(self.connect()) as db, db:
             return db.execute(
-                "UPDATE boot_attempts SET notified_at = ? WHERE id = ? AND notified_at IS NULL "
+                "UPDATE boot_attempts SET notified_at = ?, notification_state = 'sent' "
+                "WHERE id = ? AND notified_at IS NULL AND notification_state IS NULL "
                 "AND (ready_at IS NOT NULL OR failed_at IS NOT NULL)",
                 (self.clock(), identifier),
+            ).rowcount == 1
+
+    def skip_notification(self, identifier, reason):
+        if reason not in ("disabled", "blocked_unverified"):
+            raise ValueError("Invalid notification reason")
+        with closing(self.connect()) as db, db:
+            return db.execute(
+                "UPDATE boot_attempts SET notification_state = ? WHERE id = ? "
+                "AND notified_at IS NULL AND notification_state IS NULL "
+                "AND (ready_at IS NOT NULL OR failed_at IS NOT NULL)",
+                (reason, identifier),
             ).rowcount == 1
 
 
