@@ -1,3 +1,4 @@
+# Standalone repository bot example; do not replace the deployed ligapc-bot.service.
 # /etc/systemd/system/telegram-bot.service
 [Unit]
 Description=Rede Bento - Telegram Power & Status Bot
@@ -6,6 +7,8 @@ Wants=network-online.target
 
 [Service]
 EnvironmentFile=/etc/telegram-bot.env
+EnvironmentFile=-/etc/prepare-computer.env
+Environment=PYTHONPATH=/opt/alexa-sqs
 ExecStart=/usr/bin/python3 /usr/local/bin/telegram-bot.py
 Restart=always
 RestartSec=10

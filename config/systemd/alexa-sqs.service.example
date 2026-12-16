@@ -12,6 +12,7 @@ WorkingDirectory=/opt/alexa-sqs
 Environment=AWS_SHARED_CREDENTIALS_FILE=/etc/alexa-aws/credentials
 Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-/etc/prepare-computer.env
 ExecStart=/opt/alexa-aws-venv/bin/python /opt/alexa-sqs/consumer.py
 TimeoutStartSec=45
 NoNewPrivileges=true

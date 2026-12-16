@@ -16,6 +16,7 @@ import subprocess
 import threading
 import time
 from collections import deque
+from contextlib import closing
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -41,22 +42,28 @@ COMPUTADORES = {
 
 SERVICOS = [
     "telegram-bot.service",
+    "ligapc-bot.service",
     "alexa-status-api.service",
     "alexa-sqs.timer",
     "alexa-sqs.service",
     "tailscaled.service",
     "ssh.service",
     "admin-panel.service",
+    "rede-bento-admin.service",
+    "boot-monitor.service",
 ]
 
 UNITS_LOG_PERMITIDAS = {
-    "all": ["telegram-bot.service", "alexa-status-api.service", "alexa-sqs.service", "ssh.service", "tailscaled.service", "admin-panel.service"],
+    "all": ["telegram-bot.service", "ligapc-bot.service", "alexa-status-api.service", "alexa-sqs.service", "ssh.service", "tailscaled.service", "admin-panel.service", "rede-bento-admin.service", "boot-monitor.service"],
     "alexa-sqs.service": ["alexa-sqs.service"],
     "alexa-status-api.service": ["alexa-status-api.service"],
     "telegram-bot.service": ["telegram-bot.service"],
+    "ligapc-bot.service": ["ligapc-bot.service"],
     "ssh.service": ["ssh.service"],
     "tailscaled.service": ["tailscaled.service"],
     "admin-panel.service": ["admin-panel.service"],
+    "rede-bento-admin.service": ["rede-bento-admin.service"],
+    "boot-monitor.service": ["boot-monitor.service"],
 }
 
 HISTORY_LOCK = threading.Lock()
@@ -310,10 +317,11 @@ def sampler_loop():
 
 def ler_servicos():
     lista = []
+    load_states = {}
     for svc in SERVICOS:
         rc, out, _ = run_cmd([
             "systemctl", "show", svc,
-            "--property=ActiveState,SubState,UnitFileState,MemoryCurrent,ActiveEnterTimestamp,NextElapseUSecRealtime,LastTriggerUSec"
+            "--property=LoadState,ActiveState,SubState,UnitFileState,MemoryCurrent,ActiveEnterTimestamp,NextElapseUSecRealtime,LastTriggerUSec"
         ], timeout=3)
         props = {}
         if rc == 0:
@@ -321,6 +329,7 @@ def ler_servicos():
                 if "=" in line:
                     k, v = line.split("=", 1)
                     props[k] = v
+        load_states[svc] = props.get("LoadState", "unknown")
         mem_raw = props.get("MemoryCurrent", "")
         mem_mb = None
         if mem_raw.isdigit() and int(mem_raw) < (1 << 60):
@@ -335,7 +344,22 @@ def ler_servicos():
             "next_trigger": props.get("NextElapseUSecRealtime", "") if svc.endswith(".timer") else "",
             "last_trigger": props.get("LastTriggerUSec", "") if svc.endswith(".timer") else "",
         })
-    return lista
+    alternatives = {
+        "telegram-bot.service": "ligapc-bot.service",
+        "ligapc-bot.service": "telegram-bot.service",
+        "admin-panel.service": "rede-bento-admin.service",
+        "rede-bento-admin.service": "admin-panel.service",
+    }
+    return [
+        item for item in lista
+        if not (
+            load_states[item["unit"]] == "not-found"
+            and (
+                item["unit"] == "boot-monitor.service"
+                or load_states.get(alternatives.get(item["unit"])) == "loaded"
+            )
+        )
+    ]
 
 
 def testar_porta_tcp(host, porta, timeout=1.2):
@@ -475,6 +499,27 @@ def ler_rede_e_tailscale():
         "portas_escuta": portas,
         "journal_disk": run_cmd(["journalctl", "--disk-usage"], timeout=3)[1],
     }
+
+
+def ler_boots_sqlite(limit=12):
+    if not SQLITE_DB.exists():
+        return {"ok": False, "erro": "Banco SQLite nao encontrado", "itens": []}
+    try:
+        with closing(sqlite3.connect(f"file:{SQLITE_DB}?mode=ro", uri=True, timeout=2)) as con:
+            con.row_factory = sqlite3.Row
+            exists = con.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'boot_attempts'"
+            ).fetchone()
+            if not exists:
+                return {"ok": True, "itens": []}
+            rows = con.execute(
+                "SELECT machine, received_at, wol_sent_at, wol_skipped, reachable_at, "
+                "ready_at, failed_at, failure FROM boot_attempts ORDER BY received_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            return {"ok": True, "itens": [dict(row) for row in rows]}
+    except sqlite3.Error as exc:
+        return {"ok": False, "erro": str(exc), "itens": []}
 
 
 def ler_comandos_sqlite(limit=100):
@@ -662,6 +707,9 @@ class AdminHandler(BaseHTTPRequestHandler):
 
         if path == "/api/network":
             return self._send_json(200, ler_rede_e_tailscale())
+
+        if path == "/api/boots":
+            return self._send_json(200, ler_boots_sqlite())
 
         if path == "/api/commands":
             limit = int(qs.get("limit", ["100"])[0])

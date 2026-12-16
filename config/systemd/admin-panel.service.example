@@ -1,3 +1,4 @@
+# Standalone repository panel example; do not replace the deployed rede-bento-admin.service.
 # /etc/systemd/system/admin-panel.service
 [Unit]
 Description=TV Box Linux Controller - LAN-Only Admin & Telemetry UI

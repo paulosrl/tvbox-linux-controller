@@ -31,7 +31,7 @@ case "${1:-}" in
     if pc_online; then
       echo "ja_ligado"
     else
-      /usr/local/bin/wake-desktop.sh >/dev/null
+      /usr/local/bin/wake-desktop.sh >/dev/null || exit $?
       echo "sinal_enviado"
     fi
     ;;

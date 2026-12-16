@@ -108,16 +108,46 @@ Transforme uma TV Box ARM64 de baixo consumo rodando Debian Linux em um controla
    - Instalar chaves SSH exclusivas do `controller` para `desktop` e `server`.
    - Restringir o `sudoers.d` do `server` apenas para `/usr/sbin/reboot, /usr/sbin/poweroff`.
 3. **Copiar arquivos de exemplo e personalizar:**
-   - Copiar `config/*.example` e `config/systemd/*.example`, ajustar IPs/MACs/usuários e gerar segredos novos de 256 bits (`python3 -c "import secrets; print(secrets.token_hex(32))"`).
+   - Revisar `config/*.example` e `config/systemd/*.example` antes de instalar apenas os necessários. Não sobrescreva serviços ou credenciais existentes; em uma nova instalação, ajuste os exemplos e gere segredos novos de 256 bits (`python3 -c "import secrets; print(secrets.token_hex(32))"`).
 4. **Ativar serviços no `controller`:**
    - API de status (`src/alexa-status-api/server.py`) + `tailscale funnel --bg 8765`
-   - Consumidor SQS (`src/alexa-sqs/`) + timer systemd
+   - Consumidor SQS (`src/alexa-sqs/`) + timer systemd e monitor de inicialização
    - Painel Administrativo LAN (`src/admin-panel/`)
 5. **Configurar AWS e Skill Alexa:** consulte [`docs/setup-guide.pt-BR.md`](docs/setup-guide.pt-BR.md) e [`src/aws/README.md`](src/aws/README.md).
 6. **Rodar auditoria de privacidade antes do push:**
    ```bash
    python3 scripts/audit-public.py
    ```
+
+---
+
+## Preparar meu computador
+
+### Demonstração isolada
+
+Execute `python3 demo/demo.py` (Windows: `python demo\demo.py`) e abra a URL
+do arquivo exibida no terminal, ou abra `demo/index.html` diretamente. Não é
+necessário servidor nem conexão de rede. Escolha uma máquina fictícia e simule
+sucesso ou timeout; o aviso Telegram é apenas uma prévia
+visual. A demonstração independente oferece os temas claro, escuro e Matrix,
+com os dados somente em memória. A demonstração não lê banco,
+configuração ou credenciais de produção e não chama AWS, Alexa, Telegram,
+SSH, Wake-on-LAN ou APIs externas. Ela não usa nem habilita o instalador.
+
+Execute as verificações offline com `python3 -B -m unittest discover -s demo`
+e `node --test demo/test_simulation.js` (o segundo comando exige Node.js).
+
+Comandos reais de ligar pela Alexa são registrados no SQLite: recebido, WOL enviado, host acessível e pronto. O painel LAN atualiza a linha do tempo no tema selecionado. Se o host já estiver ligado, o WOL é omitido; falhas e tempos esgotados aparecem separadamente. Comandos simulados não são registrados. O bot independente do repositório também registra tentativas, mas a integração com outro bot instalado precisa de revisão separada.
+
+A instalação Debian informada usa `/opt/alexa-sqs`, `/var/lib/alexa-sqs/comandos.db`, `/etc/alexa-status-api/token` e `/opt/rede-bento-admin` (`rede-bento-admin.service`). O bot existente é `/usr/local/bin/ligapc-bot.py` (`ligapc-bot.service`), com `TOKEN` em `/etc/ligapc.env`; seus handlers autorizam o remetente por `DONO`. Não substitua o bot ou seu serviço pelos exemplos independentes do repositório nem publique o ID real do proprietário. O bot do repositório e seu ambiente usam outra configuração e não substituem diretamente a instalação existente.
+
+Revise os exemplos com as unidades instaladas antes de implantar. `config/systemd/alexa-sqs-prepare-computer.conf.example` é um drop-in opcional do SQS; `boot-monitor.service.example` é um serviço separado, não substitui o bot nem o SQS. O monitor usa a conta dedicada `boot-monitor` e não precisa de credenciais Telegram. `BOOT_TIMEOUT_SECONDS` tem padrão 180. `BOOT_TELEGRAM_ENABLED` tem padrão `false`; mesmo com `true`, a entrega permanece bloqueada e um aviso é registrado até existir uma integração com destinatário verificado. Tentativas concluídas são marcadas como `disabled` ou `blocked_unverified`, não como enviadas, e não são reenviadas automaticamente. Valores antigos de `notified_at` não distinguem envio de uma omissão anterior e recebem `legacy_unknown`.
+
+Antes de qualquer implantação autorizada pelo operador, pause os escritores SQLite e o monitor antigo durante a migração, faça backup consistente do SQLite, inspecione proprietário, permissões, máscaras ACL e modo de journal, e revise o acesso ao banco, arquivos auxiliares e token de status. A conta do monitor precisa atravessar diretórios, ler e escrever no banco e journal e ler o token; nos diretórios de aplicação pertencentes ao root, precisa apenas de leitura e acesso. Permissão no arquivo SQLite abrange todo o banco, não apenas os registros de inicialização. Não altere proprietários recursivamente nem amplie ACLs sem revisão. Preserve e revise as ACLs existentes para reversão, considere a criação de journal/WAL e a rotação do token e verifique o acesso com a conta do serviço antes de iniciá-lo. O repositório não altera permissões.
+
+Para integração futura, a [documentação do Telegram](https://core.telegram.org/bots/faq#what-messages-will-my-bot-get) informa que bots recebem mensagens de conversas privadas. Uma interação privada autorizada pode fornecer uma conversa candidata, mas `DONO` autentica o remetente e não prova que o destino aceita mensagens. Uma solução futura deve verificar separadamente o remetente e a conversa privada, obter consentimento explícito, proteger e revogar o destino armazenado, tratar falhas e usar o consumidor de atualizações do bot existente. Não envie mensagens de teste nem habilite entregas sem autorização e verificação separadas.
+
+“Pronto” significa que a API autenticada confirma SSH acessível, não que os aplicativos tenham terminado de iniciar. O monitor retoma tentativas pendentes após reinício e marca como esgotadas aquelas que ultrapassaram o prazo. As mensagens existentes do bot e a conclusão dos comandos SQS continuam independentes.
 
 ---
 

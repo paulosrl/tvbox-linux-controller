@@ -108,16 +108,46 @@ Turn an always-on low-power ARM64 TV Box running Debian Linux into a local netwo
    - Install dedicated SSH keys from `controller` to `desktop` and `server`.
    - Restrict `server` sudoers to `/usr/sbin/reboot, /usr/sbin/poweroff`.
 3. **Copy example configs & customize:**
-   - Copy files from `config/*.example` and `config/systemd/*.example`, replacing placeholder IPs, MACs, usernames, and generating fresh 256-bit secrets (`python3 -c "import secrets; print(secrets.token_hex(32))"`).
+   - Review `config/*.example` and `config/systemd/*.example` before installing only those needed. Do not overwrite existing services or credentials; replace placeholders and generate fresh 256-bit secrets when setting up a new installation (`python3 -c "import secrets; print(secrets.token_hex(32))"`).
 4. **Deploy services on `controller`:**
    - Status API (`src/alexa-status-api/server.py`) + `tailscale funnel --bg 8765`
-   - SQS Consumer (`src/alexa-sqs/`) + systemd timer
+   - SQS Consumer (`src/alexa-sqs/`) + systemd timer and boot monitor
    - LAN Admin Dashboard (`src/admin-panel/`)
 5. **Configure AWS & Alexa Skill:** See [`docs/setup-guide.md`](docs/setup-guide.md) and [`src/aws/README.md`](src/aws/README.md).
 6. **Run pre-push privacy audit:**
    ```bash
    python3 scripts/audit-public.py
    ```
+
+---
+
+## Prepare my computer
+
+### Isolated demo
+
+Run `python3 demo/demo.py` (Windows: `python demo\demo.py`) and open the
+local file URL printed in the terminal, or open `demo/index.html` directly.
+No server or network connection is needed. Choose a synthetic machine and
+simulate success or timeout; the Telegram toast is a visual preview
+only. The standalone demo provides light, dark and Matrix themes, with all state
+in memory. The demo reads no production database, configuration or credentials,
+and makes no AWS, Alexa, Telegram, SSH, Wake-on-LAN or external API calls.
+It does not use or enable the deployment installer.
+
+Run its offline checks with `python3 -B -m unittest discover -s demo` and
+`node --test demo/test_simulation.js` (the latter requires Node.js).
+
+Real Alexa power-on requests are tracked in SQLite: received, WOL sent, host reachable, and ready. The LAN panel refreshes the timeline using its selected theme. An already-online host skips WOL; failures and timeouts are separate. Simulated commands are not tracked. The repository's standalone bot also includes tracking, but integration with a different deployed bot must be reviewed separately.
+
+The supplied Debian deployment uses `/opt/alexa-sqs`, `/var/lib/alexa-sqs/comandos.db`, `/etc/alexa-status-api/token`, and `/opt/rede-bento-admin` (`rede-bento-admin.service`). Its existing bot is `/usr/local/bin/ligapc-bot.py` (`ligapc-bot.service`), with `TOKEN` in `/etc/ligapc.env`; its handlers authorize senders against `DONO`. Do not replace that bot or its service with the repository's standalone examples or commit its real owner ID. The repository bot and its environment example use a different configuration and are not a drop-in replacement.
+
+Review the examples against the installed units before deployment. `config/systemd/alexa-sqs-prepare-computer.conf.example` is an optional SQS drop-in; `boot-monitor.service.example` is a separate service, not a replacement for the existing bot or SQS service. The monitor runs as a dedicated `boot-monitor` account and needs no Telegram credentials. `BOOT_TIMEOUT_SECONDS` defaults to 180. `BOOT_TELEGRAM_ENABLED` defaults to `false`; even if set to `true`, delivery remains blocked and a warning is logged until a verified recipient integration is implemented. Terminal attempts are marked `disabled` or `blocked_unverified`, not sent, and are not automatically replayed. Older `notified_at` values cannot distinguish a send from a previous skip and are marked `legacy_unknown`.
+
+Before any operator-approved deployment, quiesce existing SQLite writers and the old monitor during migration, back up SQLite using a consistent SQLite backup, inspect the existing directory and file ownership, ACL masks and journal mode, and review access to the database, sidecars and status token. The monitor account needs directory traversal, database and journal read/write access, and status-token read access; it only needs read/traverse access to root-owned application directories. SQLite permissions grant access to the entire database, not just boot records. Do not recursively change ownership or blindly widen ACLs. Preserve and review existing ACLs for rollback, account for journal/WAL creation and token rotation, and verify access under the service account before starting it. No permission changes are made by this repository.
+
+For a future notification integration, [Telegram's bot documentation](https://core.telegram.org/bots/faq#what-messages-will-my-bot-get) says bots receive messages from private chats. An authorized private interaction could provide a candidate chat, but `DONO` is a sender authorization check, not proof of a sendable destination. Any future design must verify the sender and private chat separately, obtain explicit consent, protect and revoke the stored destination, handle delivery failures, and use the existing bot's update consumer. Do not send test messages or enable delivery without separate authorization and verification.
+
+“Ready” means the authenticated status API confirms SSH is reachable, not that applications have finished starting. The monitor resumes pending attempts after a restart; an expired attempt becomes a timeout. Existing bot messages and SQS command completion remain separate.
 
 ---
 

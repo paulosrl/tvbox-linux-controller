@@ -54,12 +54,16 @@ def executar_controle(computador, operacao):
 
 
 def executar_autorizado(computador, operacao):
+    return executar_autorizado_detalhado(computador, operacao)[0]
+
+
+def executar_autorizado_detalhado(computador, operacao):
     if computador not in COMPUTADORES or operacao not in ("ligar", "desligar"):
-        return "Operacao real bloqueada"
+        return "Operacao real bloqueada", ""
     permissoes = carregar_permissoes()
     if permissoes.get("modo") != "REAL":
-        return "Modo real desabilitado"
+        return "Modo real desabilitado", ""
     regras = permissoes.get("computadores", {}).get(computador, {})
     if regras.get(operacao) is not True:
-        return "Operacao bloqueada pelas permissoes"
-    return controle_real.executar(computador, operacao)
+        return "Operacao bloqueada pelas permissoes", ""
+    return controle_real.executar_detalhado(computador, operacao)
