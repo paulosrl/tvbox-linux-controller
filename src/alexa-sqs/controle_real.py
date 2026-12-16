@@ -13,9 +13,13 @@ COMANDOS = {
 
 
 def executar(computador, operacao):
+    return executar_detalhado(computador, operacao)[0]
+
+
+def executar_detalhado(computador, operacao):
     comando = COMANDOS.get(computador, {}).get(operacao)
     if comando is None:
-        return "Comando nao autorizado"
+        return "Comando nao autorizado", ""
 
     try:
         resultado = subprocess.run(
@@ -26,13 +30,13 @@ def executar(computador, operacao):
             check=False,
         )
     except subprocess.TimeoutExpired:
-        return "Tempo limite excedido"
+        return "Tempo limite excedido", ""
     except OSError:
-        return "Falha ao iniciar comando"
+        return "Falha ao iniciar comando", ""
 
     if resultado.returncode != 0:
         print("RETURN CODE:", resultado.returncode)
         print("STDERR:", resultado.stderr.strip()[:500])
-        return "Falha na execucao"
+        return "Falha na execucao", ""
 
-    return "Comando executado"
+    return "Comando executado", resultado.stdout.strip()

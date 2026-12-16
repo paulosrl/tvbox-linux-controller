@@ -28,3 +28,9 @@ PENDENTE ──► EM_EXECUCAO ──► CONCLUIDO
 ```
 
 `CONCLUIDO` indica que o comando local (WOL ou SSH) retornou código `0`, e não que o sistema alvo concluiu a inicialização ou o desligamento físico.
+
+## Acompanhamento da inicialização
+
+Comandos reais de ligar pela Alexa e pelo Telegram criam registros `boot_attempts` separados no mesmo banco SQLite. Os horários representam o recebimento do comando, sucesso do comando WOL, acesso SSH e confirmação pela API local autenticada. Se a máquina já estiver ligada, o WOL é explicitamente omitido. Falha do comando WOL e tempo esgotado são resultados finais independentes do estado SQS.
+
+O serviço independente `boot-monitor.service` verifica tentativas pendentes e as retoma após reinício, sem bloquear o timer SQS. O prazo padrão é 180 segundos e as notificações opcionais do Telegram informam a duração ou a falha. A entrega é repetida em caso de erro e pode duplicar se o monitor parar após enviar e antes de registrar. O painel LAN lê uma linha do tempo recente e limitada. A API verifica apenas SSH; estar pronto não garante a saúde dos aplicativos.

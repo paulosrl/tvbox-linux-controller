@@ -111,13 +111,25 @@ Turn an always-on low-power ARM64 TV Box running Debian Linux into a local netwo
    - Copy files from `config/*.example` and `config/systemd/*.example`, replacing placeholder IPs, MACs, usernames, and generating fresh 256-bit secrets (`python3 -c "import secrets; print(secrets.token_hex(32))"`).
 4. **Deploy services on `controller`:**
    - Status API (`src/alexa-status-api/server.py`) + `tailscale funnel --bg 8765`
-   - SQS Consumer (`src/alexa-sqs/`) + systemd timer
+   - SQS Consumer (`src/alexa-sqs/`) + systemd timer and boot monitor
    - LAN Admin Dashboard (`src/admin-panel/`)
 5. **Configure AWS & Alexa Skill:** See [`docs/setup-guide.md`](docs/setup-guide.md) and [`src/aws/README.md`](src/aws/README.md).
 6. **Run pre-push privacy audit:**
    ```bash
    python3 scripts/audit-public.py
    ```
+
+---
+
+## Prepare my computer
+
+Real Alexa and Telegram power-on requests are tracked in the existing SQLite database: received, WOL sent, host reachable, and ready. The LAN panel refreshes the timeline using its selected theme. An already-online host skips WOL; failed commands and timeouts are shown separately. Simulated commands are not tracked.
+
+Deploy all `src/alexa-sqs/` files to `/opt/alexa-sqs`, install the updated controller scripts and Telegram bot, and copy `config/prepare-computer.env.example` to `/etc/prepare-computer.env`. Install the updated SQS and Telegram unit examples and `config/systemd/boot-monitor.service.example`, then reload systemd, restart the existing services, and enable/start `boot-monitor.service`. The monitor needs access to `/var/lib/alexa-sqs/comandos.db` and `/etc/alexa-status-api/token`; the example runs as root. The SQLite table is created automatically, without changing existing command records.
+
+`BOOT_TIMEOUT_SECONDS` defaults to 180; `BOOT_TELEGRAM_ENABLED` defaults to `true`. For notifications, configure `/etc/telegram-bot.env` using its example, keep it root-only, and restart the monitor after changing configuration. Set notifications to `false` to disable them. Failures are logged and delivery is retried while the monitor runs; a crash between sending and recording delivery can cause a duplicate.
+
+“Ready” means that the authenticated status API confirms SSH is reachable, not that applications have finished starting. The monitor resumes pending attempts after a restart; an expired attempt becomes a timeout. Existing Telegram bot messages and SQS command completion behavior remain separate.
 
 ---
 

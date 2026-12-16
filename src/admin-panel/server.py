@@ -16,6 +16,7 @@ import subprocess
 import threading
 import time
 from collections import deque
+from contextlib import closing
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -477,6 +478,27 @@ def ler_rede_e_tailscale():
     }
 
 
+def ler_boots_sqlite(limit=12):
+    if not SQLITE_DB.exists():
+        return {"ok": False, "erro": "Banco SQLite nao encontrado", "itens": []}
+    try:
+        with closing(sqlite3.connect(f"file:{SQLITE_DB}?mode=ro", uri=True, timeout=2)) as con:
+            con.row_factory = sqlite3.Row
+            exists = con.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'boot_attempts'"
+            ).fetchone()
+            if not exists:
+                return {"ok": True, "itens": []}
+            rows = con.execute(
+                "SELECT machine, received_at, wol_sent_at, wol_skipped, reachable_at, "
+                "ready_at, failed_at, failure FROM boot_attempts ORDER BY received_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            return {"ok": True, "itens": [dict(row) for row in rows]}
+    except sqlite3.Error as exc:
+        return {"ok": False, "erro": str(exc), "itens": []}
+
+
 def ler_comandos_sqlite(limit=100):
     if not SQLITE_DB.exists():
         return {"ok": False, "erro": "Banco SQLite nao encontrado", "total": 0, "por_status": {}, "itens": []}
@@ -662,6 +684,9 @@ class AdminHandler(BaseHTTPRequestHandler):
 
         if path == "/api/network":
             return self._send_json(200, ler_rede_e_tailscale())
+
+        if path == "/api/boots":
+            return self._send_json(200, ler_boots_sqlite())
 
         if path == "/api/commands":
             limit = int(qs.get("limit", ["100"])[0])

@@ -28,3 +28,9 @@ PENDENTE ──► EM_EXECUCAO ──► CONCLUIDO
 ```
 
 `CONCLUIDO` indicates that the local WOL or SSH command returned exit code `0`, not that the target OS finished booting or powering off.
+
+## Boot readiness tracking
+
+Real Alexa and Telegram power-on requests create separate `boot_attempts` records in the same SQLite database. Their timestamps represent command receipt, successful WOL command, SSH reachability, and confirmation by the authenticated local status API. When the machine is already online, WOL is explicitly skipped. Failed WOL commands and timeout are terminal outcomes, separate from the SQS command state.
+
+The independent `boot-monitor.service` checks pending attempts and resumes them after restart; it does not block the SQS timer. The default deadline is 180 seconds and optional Telegram notifications report the elapsed time or failure. Delivery is retried on error and may duplicate if the monitor stops after sending but before recording delivery. The LAN-only admin panel reads a bounded recent timeline. The status API itself only checks SSH, so readiness is not application-level health.

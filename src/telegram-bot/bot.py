@@ -8,11 +8,21 @@ import json
 import os
 import shutil
 import socket
+import sqlite3
 import subprocess
 import time
 import urllib.error
 import urllib.request
+import uuid
 from datetime import datetime
+
+try:
+    import boot_tracker
+except ModuleNotFoundError as erro:
+    if erro.name != "boot_tracker":
+        raise
+    boot_tracker = None
+    print("Rastreamento indisponivel: instale boot_tracker em /opt/alexa-sqs", flush=True)
 
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 AUTHORIZED_USER_ID = int(os.environ["AUTHORIZED_CHAT_ID"])
@@ -113,12 +123,41 @@ def esperar_host(ip, quer_ligado, limite=120):
     return False
 
 
+def iniciar_rastreamento(computador):
+    if boot_tracker is None:
+        return None, None
+    try:
+        tracker = boot_tracker.BootTracker()
+        identifier = str(uuid.uuid4())
+        tracker.start(identifier, computador, boot_tracker.timeout_seconds())
+        return tracker, identifier
+    except (sqlite3.Error, OSError, ValueError) as erro:
+        print(f"Falha ao iniciar rastreamento: {type(erro).__name__}", flush=True)
+        return None, None
+
+
+def atualizar_rastreamento(tracker, identifier, action, *args):
+    if tracker is not None:
+        try:
+            getattr(tracker, action)(identifier, *args)
+        except sqlite3.Error as erro:
+            print(f"Falha ao atualizar rastreamento: {type(erro).__name__}", flush=True)
+
+
 def ligar_desktop(chat):
+    tracker, identifier = iniciar_rastreamento("Desktop")
     if porta_aberta(DESKTOP_IP):
+        atualizar_rastreamento(tracker, identifier, "already_online")
         responder(chat, "✅ O Desktop já está ligado.")
         return
     res = executar(["/usr/local/bin/desktop-control.sh", "ligar"])
-    if res.returncode not in (0, 1):
+    if res.returncode != 0:
+        atualizar_rastreamento(tracker, identifier, "fail", "wol_failed")
+    elif res.stdout.strip() == "ja_ligado":
+        atualizar_rastreamento(tracker, identifier, "already_online")
+    else:
+        atualizar_rastreamento(tracker, identifier, "advance", "wol_sent")
+    if res.returncode != 0:
         responder(chat, "❌ Não consegui enviar o sinal Wake-on-LAN.")
         return
     responder(chat, "⏳ Sinal enviado. Aguardando o Desktop iniciar...")
@@ -163,10 +202,16 @@ def desligar_desktop(chat):
 
 
 def ligar_server(chat):
+    tracker, identifier = iniciar_rastreamento("Server")
     if porta_aberta(SERVER_IP):
+        atualizar_rastreamento(tracker, identifier, "already_online")
         responder(chat, "✅ O Server já está ligado.")
         return
     res = executar(["/usr/local/bin/wake-server.sh"])
+    if res.returncode == 0:
+        atualizar_rastreamento(tracker, identifier, "advance", "wol_sent")
+    else:
+        atualizar_rastreamento(tracker, identifier, "fail", "wol_failed")
     if res.returncode != 0:
         responder(chat, "❌ Não consegui enviar o Wake-on-LAN para o Server.")
         return

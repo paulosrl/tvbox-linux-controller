@@ -238,6 +238,14 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 18p
 }
 .matrix-enter-alt:hover { border-color: #00ff66; color: #00ff66; }
 
+.boot-list { display: grid; gap: 12px; }
+.boot-attempt { border: 1px solid var(--border); background: var(--card-2); padding: 12px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.boot-title { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.boot-stages { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.boot-stage { border-left: 2px solid var(--border); padding-left: 8px; color: var(--muted); font-size: 12px; }
+.boot-stage.done { border-color: var(--ok); color: var(--text); }
+.boot-stage.skipped { border-color: var(--warn); }
+.boot-time { display: block; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -397,6 +405,14 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 18p
         </table>
       </div>
     </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <span class="kpi-label">Preparar computador · linha do tempo</span>
+      <span class="kpi-sub">Pronto = SSH confirmado pela API</span>
+    </div>
+    <div id="bootTimeline" class="boot-list" aria-live="polite"><div class="empty">Carregando...</div></div>
   </section>
 
   <!-- Central de Logs e Auditoria -->
@@ -757,6 +773,35 @@ async function loadAccess() {
   renderAccessEvents();
 }
 
+async function loadBoots() {
+  try {
+    const data = await fetchJSON('/api/boots');
+    if (!data.ok) throw new Error(data.erro || 'erro ao ler inicializações');
+    $('bootTimeline').innerHTML = data.itens.map(b => {
+      const state = b.ready_at ? 'PRONTO' : (b.failed_at ? 'FALHOU' : 'EM ANDAMENTO');
+      const cls = b.ready_at ? 'pill-ok' : (b.failed_at ? 'pill-err' : 'pill-warn');
+      const stages = [
+        ['Comando recebido', b.received_at],
+        ['WOL enviado', b.wol_sent_at, b.wol_skipped],
+        ['Host acessível', b.reachable_at],
+        ['API confirmou', b.ready_at]
+      ];
+      const detail = b.failure === 'timeout' ? 'Tempo limite excedido' :
+        (b.failure === 'wol_failed' ? 'Comando WOL falhou ou não foi confirmado' : '');
+      return `<div class="boot-attempt">
+        <div class="boot-title"><strong>${esc(b.machine)}</strong><span class="pill ${cls}">${state}</span></div>
+        <div class="boot-stages">${stages.map(([label, ts, skipped]) => {
+          const value = skipped ? 'já ligado · sem WOL' : (ts ? new Date(ts * 1000).toLocaleTimeString() : 'aguardando');
+          return `<div class="boot-stage ${skipped ? 'skipped' : (ts ? 'done' : '')}">${esc(label)}<span class="boot-time">${esc(value)}</span></div>`;
+        }).join('')}</div>
+        ${detail ? `<div class="kpi-sub">${esc(detail)}</div>` : ''}
+      </div>`;
+    }).join('') || '<div class="empty">Nenhuma inicialização registrada.</div>';
+  } catch (err) {
+    $('bootTimeline').textContent = `Não foi possível carregar as inicializações: ${err.message}`;
+  }
+}
+
 async function loadCommands() {
   const d = await fetchJSON('/api/commands?limit=150');
   $('dbIntegrity').className = 'pill ' + (d.ok ? 'pill-ok' : 'pill-err');
@@ -857,7 +902,7 @@ async function loadActiveTab() {
 }
 
 async function refreshAll() {
-  await Promise.all([loadOverview(), loadActiveTab()]);
+  await Promise.all([loadOverview(), loadActiveTab(), loadBoots()]);
 }
 
 function setupTimer() {

@@ -5,9 +5,10 @@ import uuid
 from datetime import datetime, timezone
 
 import boto3
+import boot_tracker
 import estados
 from autorizacao import autorizar
-from controle import executar_autorizado, executar_controle
+from controle import executar_autorizado_detalhado, executar_controle
 
 REGIAO = os.environ.get("AWS_REGION", "us-east-2")
 FILA = os.environ.get("SQS_QUEUE_NAME", "alexa-power-commands")
@@ -75,6 +76,7 @@ def processar(dados):
         return False
 
     real = dados["tipo"] == "REAL"
+    tracker = None
     try:
         if real:
             permitido, motivo = autorizar(dados)
@@ -82,7 +84,24 @@ def processar(dados):
                 resultado = motivo
                 final = "FALHOU"
             else:
-                resultado = executar_autorizado(dados["computador"], dados["operacao"])
+                if dados["operacao"] == "ligar":
+                    try:
+                        tracker = boot_tracker.BootTracker()
+                        tracker.start(identificador, dados["computador"], boot_tracker.timeout_seconds())
+                    except (sqlite3.Error, OSError, ValueError) as erro:
+                        print("Falha ao iniciar rastreamento:", type(erro).__name__)
+                        tracker = None
+                resultado, detalhe = executar_autorizado_detalhado(dados["computador"], dados["operacao"])
+                if tracker is not None:
+                    try:
+                        if resultado != "Comando executado":
+                            tracker.fail(identificador, "wol_failed")
+                        elif detalhe == "ja_ligado":
+                            tracker.already_online(identificador)
+                        else:
+                            tracker.advance(identificador, "wol_sent")
+                    except sqlite3.Error as erro:
+                        print("Falha ao atualizar rastreamento:", type(erro).__name__)
                 final = "CONCLUIDO" if resultado == "Comando executado" else "INCERTO"
         else:
             resultado = executar_controle(dados["computador"], dados["operacao"])

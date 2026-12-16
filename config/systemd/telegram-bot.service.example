@@ -6,6 +6,8 @@ Wants=network-online.target
 
 [Service]
 EnvironmentFile=/etc/telegram-bot.env
+EnvironmentFile=-/etc/prepare-computer.env
+Environment=PYTHONPATH=/opt/alexa-sqs
 ExecStart=/usr/bin/python3 /usr/local/bin/telegram-bot.py
 Restart=always
 RestartSec=10

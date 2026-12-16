@@ -111,13 +111,25 @@ Transforme uma TV Box ARM64 de baixo consumo rodando Debian Linux em um controla
    - Copiar `config/*.example` e `config/systemd/*.example`, ajustar IPs/MACs/usuários e gerar segredos novos de 256 bits (`python3 -c "import secrets; print(secrets.token_hex(32))"`).
 4. **Ativar serviços no `controller`:**
    - API de status (`src/alexa-status-api/server.py`) + `tailscale funnel --bg 8765`
-   - Consumidor SQS (`src/alexa-sqs/`) + timer systemd
+   - Consumidor SQS (`src/alexa-sqs/`) + timer systemd e monitor de inicialização
    - Painel Administrativo LAN (`src/admin-panel/`)
 5. **Configurar AWS e Skill Alexa:** consulte [`docs/setup-guide.pt-BR.md`](docs/setup-guide.pt-BR.md) e [`src/aws/README.md`](src/aws/README.md).
 6. **Rodar auditoria de privacidade antes do push:**
    ```bash
    python3 scripts/audit-public.py
    ```
+
+---
+
+## Preparar meu computador
+
+Comandos reais de ligar pela Alexa e pelo Telegram são registrados no SQLite existente: recebido, WOL enviado, host acessível e pronto. O painel LAN atualiza a linha do tempo no tema selecionado. Se o host já estiver ligado, o WOL é omitido; falhas e tempos esgotados aparecem separadamente. Comandos simulados não são registrados.
+
+Instale todos os arquivos de `src/alexa-sqs/` em `/opt/alexa-sqs`, atualize os scripts de controle e o bot e copie `config/prepare-computer.env.example` para `/etc/prepare-computer.env`. Instale os exemplos atualizados das unidades SQS e Telegram e `config/systemd/boot-monitor.service.example`; recarregue o systemd, reinicie os serviços existentes e habilite/inicie `boot-monitor.service`. O monitor precisa acessar `/var/lib/alexa-sqs/comandos.db` e `/etc/alexa-status-api/token`; o exemplo usa root. A tabela SQLite é criada automaticamente, sem alterar os comandos existentes.
+
+`BOOT_TIMEOUT_SECONDS` tem padrão 180; `BOOT_TELEGRAM_ENABLED` tem padrão `true`. Para notificações, configure `/etc/telegram-bot.env` a partir do exemplo, mantenha-o restrito ao root e reinicie o monitor após mudar a configuração. Use `false` para desativar notificações. Falhas são registradas e a entrega é repetida enquanto o monitor estiver ativo; uma interrupção entre o envio e o registro pode causar duplicatas.
+
+“Pronto” significa que a API autenticada confirma SSH acessível, não que os aplicativos tenham terminado de iniciar. O monitor retoma tentativas pendentes após reinício e marca como esgotadas aquelas que ultrapassaram o prazo. As mensagens existentes do bot e a conclusão dos comandos SQS continuam independentes.
 
 ---
 
