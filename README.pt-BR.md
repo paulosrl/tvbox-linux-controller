@@ -126,10 +126,11 @@ Transforme uma TV Box ARM64 de baixo consumo rodando Debian Linux em um controla
 ### Demonstração isolada
 
 Execute `python3 demo/demo.py` (Windows: `python demo\demo.py`) e abra a URL
-de loopback exibida no terminal. Para encerrar, use Ctrl+C. Escolha uma máquina
-fictícia e simule sucesso ou timeout; o cartão Telegram é apenas uma prévia
-visual. A linha do tempo e os três temas existentes são reutilizados, com os
-dados da demonstração somente em memória. A demonstração não lê banco,
+do arquivo exibida no terminal, ou abra `demo/index.html` diretamente. Não é
+necessário servidor nem conexão de rede. Escolha uma máquina fictícia e simule
+sucesso ou timeout; o aviso Telegram é apenas uma prévia
+visual. A demonstração independente oferece os temas claro, escuro e Matrix,
+com os dados somente em memória. A demonstração não lê banco,
 configuração ou credenciais de produção e não chama AWS, Alexa, Telegram,
 SSH, Wake-on-LAN ou APIs externas. Ela não usa nem habilita o instalador.
 

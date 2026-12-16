@@ -126,9 +126,10 @@ Turn an always-on low-power ARM64 TV Box running Debian Linux into a local netwo
 ### Isolated demo
 
 Run `python3 demo/demo.py` (Windows: `python demo\demo.py`) and open the
-loopback URL printed in the terminal. Stop it with Ctrl+C. Choose a synthetic
-machine and simulate success or timeout; the Telegram card is a visual preview
-only. The existing timeline and three themes are reused, with all demo state
+local file URL printed in the terminal, or open `demo/index.html` directly.
+No server or network connection is needed. Choose a synthetic machine and
+simulate success or timeout; the Telegram toast is a visual preview
+only. The standalone demo provides light, dark and Matrix themes, with all state
 in memory. The demo reads no production database, configuration or credentials,
 and makes no AWS, Alexa, Telegram, SSH, Wake-on-LAN or external API calls.
 It does not use or enable the deployment installer.

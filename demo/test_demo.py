@@ -1,11 +1,12 @@
 import ast
-import http.client
+from contextlib import redirect_stdout
+from html.parser import HTMLParser
 import importlib.util
+import io
 from pathlib import Path
 import socket
 import sqlite3
 import subprocess
-import threading
 import unittest
 from unittest.mock import patch
 
@@ -16,77 +17,59 @@ demo = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(demo)
 
 
+class References(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.urls = []
+        self.csp = ""
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        for key in ("src", "href", "action"):
+            if key in attrs:
+                self.urls.append(attrs[key])
+        if tag == "meta" and attrs.get("http-equiv") == "Content-Security-Policy":
+            self.csp = attrs.get("content", "")
+
+
 class DemoIsolationTests(unittest.TestCase):
-    def test_only_allowlisted_ui_files_are_read(self):
-        allowed = {demo.PANEL, HERE / "index.html", HERE / "demo.css",
-                   HERE / "simulation.js", HERE / "demo.js"}
-        original_open = Path.open
-        reads = set()
+    def test_launcher_checks_only_local_demo_assets_without_network_or_database(self):
+        allowed = {HERE / name for name in demo.ASSETS}
+        original_is_file = Path.is_file
+        checked = set()
 
-        def guarded_open(path, *args, **kwargs):
+        def guarded_is_file(path):
             self.assertIn(path, allowed)
-            reads.add(path)
-            return original_open(path, *args, **kwargs)
+            checked.add(path)
+            return original_is_file(path)
 
-        with patch.object(Path, "open", guarded_open), \
+        output = io.StringIO()
+        with patch.object(Path, "is_file", guarded_is_file), \
              patch.object(sqlite3, "connect", side_effect=AssertionError("database access")), \
              patch.object(subprocess, "Popen", side_effect=AssertionError("process execution")), \
-             patch.object(socket.socket, "connect", side_effect=AssertionError("network connection")):
-            assets = demo.build_assets()
-        self.assertEqual(reads, allowed)
-        self.assertEqual(set(assets), {"/", "/panel.css", "/demo.css", "/timeline.js",
-                                      "/simulation.js", "/demo.js"})
-        page = assets["/"][1].decode("utf-8")
+             patch.object(socket, "socket", side_effect=AssertionError("network access")), \
+             redirect_stdout(output):
+            demo.main()
+        self.assertEqual(checked, allowed)
+        self.assertEqual(output.getvalue().strip(),
+                         "DEMO / SIMULATION: " + (HERE / "index.html").as_uri())
+
+    def test_page_references_only_local_files_and_blocks_connections(self):
+        page = (HERE / "index.html").read_text(encoding="utf-8")
         self.assertIn("DEMO / SIMULATION", page)
-        self.assertIn('id="bootTimeline"', page)
-        self.assertIn("nenhuma API consultada", page)
-        timeline_js = assets["/timeline.js"][1].decode("utf-8")
-        self.assertIn("async function loadBoots()", timeline_js)
-        self.assertIn("API confirmou (simulado)", timeline_js)
-
-    def test_local_server_rejects_production_paths_and_other_hosts(self):
-        connections = []
-        original_connect = socket.socket.connect
-
-        def guarded_connect(sock, address):
-            self.assertEqual(address[0], "127.0.0.1")
-            connections.append(address)
-            return original_connect(sock, address)
-
-        with patch.object(sqlite3, "connect", side_effect=AssertionError("database access")), \
-             patch.object(subprocess, "Popen", side_effect=AssertionError("process execution")), \
-             patch.object(socket.socket, "connect", guarded_connect):
-            with demo.make_server() as server:
-                self.assertEqual(server.server_address[0], "127.0.0.1")
-                thread = threading.Thread(target=server.serve_forever)
-                thread.start()
-                try:
-                    def request(path, method="GET", headers=None):
-                        connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=3)
-                        connection.request(method, path, headers=headers or {})
-                        response = connection.getresponse()
-                        data = response.read()
-                        result = response.status, response.getheader("Content-Security-Policy"), data
-                        connection.close()
-                        return result
-
-                    status, csp, data = request("/")
-                    self.assertEqual(status, 200)
-                    self.assertIn("connect-src 'none'", csp)
-                    self.assertIn(b"DEMO / SIMULATION", data)
-                    for path in ("/api/boots", "/api/overview", "/../demo.py", "/demo.py",
-                                 "/index.html?file=anything"):
-                        self.assertEqual(request(path)[0], 404)
-                    self.assertEqual(request("/", "POST")[0], 501)
-                    self.assertEqual(request("/", headers={"Host": "example.invalid"})[0], 400)
-                    for path in ("/panel.css", "/demo.css", "/timeline.js",
-                                 "/simulation.js", "/demo.js"):
-                        self.assertEqual(request(path)[0], 200)
-                finally:
-                    server.shutdown()
-                    thread.join(timeout=3)
-                self.assertFalse(thread.is_alive())
-        self.assertTrue(connections)
+        self.assertIn("Nenhuma conexão ou mensagem real", page)
+        for stage in ("command", "wol", "connecting", "ready"):
+            self.assertIn('id="step-' + stage + '"', page)
+        self.assertIn("Alexa, prepare my computer", page)
+        self.assertLess(page.index("Alexa, prepare my computer"), page.index('id="step-command"'))
+        self.assertIn("Testar timeout", page)
+        self.assertIn('class="toast-region" aria-live="polite"', page)
+        self.assertLess(page.index('id="toast"'), page.index("</main>"))
+        references = References()
+        references.feed(page)
+        self.assertEqual(set(references.urls), {"./demo.css", "./simulation.js", "./demo.js"})
+        self.assertIn("connect-src 'none'", references.csp)
+        self.assertIn("default-src 'none'", references.csp)
 
     def test_demo_has_no_outbound_or_production_dependencies(self):
         tree = ast.parse((HERE / "demo.py").read_text(encoding="utf-8"))
@@ -96,28 +79,26 @@ class DemoIsolationTests(unittest.TestCase):
                 imports.extend(alias.name for alias in node.names)
             elif isinstance(node, ast.ImportFrom):
                 imports.append(node.module)
-        self.assertEqual(set(imports), {"http.server", "pathlib"})
-        assets = demo.build_assets()
-        for path in ("/timeline.js", "/simulation.js", "/demo.js"):
-            source = assets[path][1].decode("utf-8")
+        self.assertEqual(set(imports), {"pathlib"})
+        for name in ("simulation.js", "demo.js"):
+            source = (HERE / name).read_text(encoding="utf-8")
             self.assertNotRegex(source, r"\bfetch\s*\(")
-            for name in ("XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"):
+            for name in ("XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon",
+                         "localStorage", "sessionStorage", "indexedDB",
+                         "getUserMedia", "mediaDevices", "SpeechRecognition"):
                 self.assertNotIn(name, source)
-        self.assertIn("connect-src 'none'", demo.CSP)
 
-    def test_changed_panel_contract_fails_closed(self):
-        panel = demo.PANEL.read_text(encoding="utf-8")
-        for original in ("Pronto = SSH confirmado pela API", "API confirmou"):
-            with self.subTest(original=original):
-                def read_text(path, *args, **kwargs):
-                    if path == demo.PANEL:
-                        return panel.replace(original, "changed")
-                    return original_read_text(path, *args, **kwargs)
+    def test_missing_asset_fails_without_advertising_a_demo(self):
+        original_is_file = Path.is_file
 
-                original_read_text = Path.read_text
-                with patch.object(Path, "read_text", read_text):
-                    with self.assertRaises(ValueError):
-                        demo.build_assets()
+        def is_file(path):
+            return False if path == HERE / "demo.js" else original_is_file(path)
+
+        output = io.StringIO()
+        with patch.object(Path, "is_file", is_file), redirect_stdout(output):
+            with self.assertRaises(FileNotFoundError):
+                demo.main()
+        self.assertEqual(output.getvalue(), "")
 
 
 if __name__ == "__main__":

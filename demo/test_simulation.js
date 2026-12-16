@@ -93,63 +93,99 @@ test('only synthetic machines and known scenarios are accepted', () => {
   assert.deepEqual(simulation.snapshot(), { items: [], notification: null, running: false });
 });
 
-test('existing timeline and controls render synthetic outcomes without network access', async () => {
-  const panel = fs.readFileSync(path.join(__dirname, '..', 'src', 'admin-panel', 'index.html'), 'utf8');
-  const slice = (start, end) => panel.slice(panel.indexOf(start), panel.indexOf(end, panel.indexOf(start)));
-  const timeline = slice('function esc(s) {', 'function drawAreaChart') +
-    slice('async function loadBoots() {', 'async function loadCommands()');
+function uiFixture(prefersDark = false) {
   const elements = {};
-  for (const id of ['bootTimeline', 'notification', 'theme', 'success', 'timeout', 'reset', 'machine']) {
+  for (const id of ['computer-name', 'device-description', 'status', 'status-text', 'toast',
+    'notification', 'theme', 'success', 'timeout', 'reset', 'machine',
+    ...['command', 'wol', 'connecting', 'ready'].flatMap(id => ['step-' + id, 'detail-' + id])]) {
     elements[id] = {
       value: id === 'machine' ? 'desktop' : '',
-      innerHTML: '', textContent: '', handlers: {},
-      classList: { toggle() {} },
+      textContent: '', handlers: {}, dataset: {}, attributes: {}, marker: { textContent: '' },
       addEventListener(type, handler) { this.handlers[type] = handler; },
-      click() { this.handlers.click(); }
+      click() { this.handlers.click(); },
+      change() { this.handlers.change(); },
+      querySelector() { return this.marker; },
+      setAttribute(name, value) { this.attributes[name] = value; }
     };
   }
   let time = 1000000;
   const timers = new Map();
   let nextId = 0;
+  const media = {
+    matches: prefersDark,
+    addEventListener(type, handler) { this.handler = handler; },
+    change(matches) { this.matches = matches; this.handler({ matches }); }
+  };
   class Clock extends Date { static now() { return time; } }
   const context = vm.createContext({
-    document: { getElementById: id => elements[id], documentElement: { dataset: { theme: 'matrix' } } },
+    document: {
+      getElementById: id => elements[id],
+      documentElement: { dataset: { theme: 'light' } }
+    },
+    window: { matchMedia: () => media },
     Date: Clock,
     setTimeout: (callback, delay) => { const id = ++nextId; timers.set(id, { callback, at: time + delay }); return id; },
     clearTimeout: id => timers.delete(id),
     fetch: () => { throw new Error('network access forbidden'); },
     XMLHttpRequest: () => { throw new Error('network access forbidden'); }
   });
-  vm.runInContext(timeline + '\n' + fs.readFileSync(path.join(__dirname, 'simulation.js'), 'utf8') +
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'simulation.js'), 'utf8') +
     '\n' + fs.readFileSync(path.join(__dirname, 'demo.js'), 'utf8'), context);
-  const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
-  async function advance(ms) {
+  function advance(ms) {
     const until = time + ms;
     for (const [id, timer] of [...timers].sort((a, b) => a[1].at - b[1].at)) {
       if (timer.at > until || !timers.has(id)) continue;
       timers.delete(id);
       time = timer.at;
       timer.callback();
-      await flush();
     }
     time = until;
   }
-  await flush();
+  return { elements, context, media, advance };
+}
+
+test('controls render each synthetic outcome without network access', () => {
+  const { elements, advance } = uiFixture();
   elements.success.click();
-  await advance(3600);
-  assert.match(elements.bootTimeline.innerHTML, /desktop/);
-  assert.match(elements.bootTimeline.innerHTML, /PRONTO/);
+  assert.equal(elements['step-command'].dataset.status, 'done');
+  assert.equal(elements['step-wol'].dataset.status, 'active');
+  advance(900);
+  assert.equal(elements['step-wol'].dataset.status, 'done');
+  assert.equal(elements['step-connecting'].dataset.status, 'active');
+  advance(900);
+  assert.equal(elements['step-connecting'].dataset.status, 'done');
+  assert.equal(elements['step-ready'].dataset.status, 'active');
+  advance(1800);
+  assert.equal(elements['step-ready'].dataset.status, 'done');
+  assert.equal(elements['status-text'].textContent, 'Pronto');
+  assert.equal(elements.toast.dataset.visible, 'true');
   assert.equal(elements.notification.textContent, 'desktop pronto em 4 s');
   elements.timeout.click();
-  await advance(3600);
-  assert.match(elements.bootTimeline.innerHTML, /FALHOU/);
+  advance(3600);
+  assert.equal(elements['status-text'].textContent, 'Tempo esgotado');
+  assert.equal(elements['step-connecting'].dataset.status, 'failed');
   assert.match(elements.notification.textContent, /tempo limite simulado/);
-  for (const expected of ['dark', 'light', 'matrix']) {
-    elements.theme.click();
-    assert.equal(context.document.documentElement.dataset.theme, expected);
-  }
   elements.reset.click();
-  await flush();
-  assert.match(elements.bootTimeline.innerHTML, /Nenhuma inicialização registrada/);
-  assert.match(elements.notification.textContent, /aparecerá aqui/);
+  assert.equal(elements['step-command'].dataset.status, 'waiting');
+  assert.equal(elements.toast.dataset.visible, 'false');
+  assert.equal(elements.notification.textContent, '');
+  elements.machine.value = 'server';
+  elements.machine.change();
+  assert.equal(elements['computer-name'].textContent, 'Server');
+});
+
+test('theme follows system preference until the user chooses a theme', () => {
+  const light = uiFixture();
+  assert.equal(light.context.document.documentElement.dataset.theme, 'light');
+  light.media.change(true);
+  assert.equal(light.context.document.documentElement.dataset.theme, 'dark');
+  light.elements.theme.value = 'matrix';
+  light.elements.theme.change();
+  light.media.change(false);
+  assert.equal(light.context.document.documentElement.dataset.theme, 'matrix');
+  const dark = uiFixture(true);
+  assert.equal(dark.context.document.documentElement.dataset.theme, 'dark');
+  dark.elements.theme.value = 'light';
+  dark.elements.theme.change();
+  assert.equal(dark.context.document.documentElement.dataset.theme, 'light');
 });
