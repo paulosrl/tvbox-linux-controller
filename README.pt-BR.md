@@ -123,6 +123,19 @@ Transforme uma TV Box ARM64 de baixo consumo rodando Debian Linux em um controla
 
 ## Preparar meu computador
 
+### Demonstração isolada
+
+Execute `python3 demo/demo.py` (Windows: `python demo\demo.py`) e abra a URL
+de loopback exibida no terminal. Para encerrar, use Ctrl+C. Escolha uma máquina
+fictícia e simule sucesso ou timeout; o cartão Telegram é apenas uma prévia
+visual. A linha do tempo e os três temas existentes são reutilizados, com os
+dados da demonstração somente em memória. A demonstração não lê banco,
+configuração ou credenciais de produção e não chama AWS, Alexa, Telegram,
+SSH, Wake-on-LAN ou APIs externas. Ela não usa nem habilita o instalador.
+
+Execute as verificações offline com `python3 -B -m unittest discover -s demo`
+e `node --test demo/test_simulation.js` (o segundo comando exige Node.js).
+
 Comandos reais de ligar pela Alexa são registrados no SQLite: recebido, WOL enviado, host acessível e pronto. O painel LAN atualiza a linha do tempo no tema selecionado. Se o host já estiver ligado, o WOL é omitido; falhas e tempos esgotados aparecem separadamente. Comandos simulados não são registrados. O bot independente do repositório também registra tentativas, mas a integração com outro bot instalado precisa de revisão separada.
 
 A instalação Debian informada usa `/opt/alexa-sqs`, `/var/lib/alexa-sqs/comandos.db`, `/etc/alexa-status-api/token` e `/opt/rede-bento-admin` (`rede-bento-admin.service`). O bot existente é `/usr/local/bin/ligapc-bot.py` (`ligapc-bot.service`), com `TOKEN` em `/etc/ligapc.env`; seus handlers autorizam o remetente por `DONO`. Não substitua o bot ou seu serviço pelos exemplos independentes do repositório nem publique o ID real do proprietário. O bot do repositório e seu ambiente usam outra configuração e não substituem diretamente a instalação existente.

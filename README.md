@@ -123,6 +123,19 @@ Turn an always-on low-power ARM64 TV Box running Debian Linux into a local netwo
 
 ## Prepare my computer
 
+### Isolated demo
+
+Run `python3 demo/demo.py` (Windows: `python demo\demo.py`) and open the
+loopback URL printed in the terminal. Stop it with Ctrl+C. Choose a synthetic
+machine and simulate success or timeout; the Telegram card is a visual preview
+only. The existing timeline and three themes are reused, with all demo state
+in memory. The demo reads no production database, configuration or credentials,
+and makes no AWS, Alexa, Telegram, SSH, Wake-on-LAN or external API calls.
+It does not use or enable the deployment installer.
+
+Run its offline checks with `python3 -B -m unittest discover -s demo` and
+`node --test demo/test_simulation.js` (the latter requires Node.js).
+
 Real Alexa power-on requests are tracked in SQLite: received, WOL sent, host reachable, and ready. The LAN panel refreshes the timeline using its selected theme. An already-online host skips WOL; failures and timeouts are separate. Simulated commands are not tracked. The repository's standalone bot also includes tracking, but integration with a different deployed bot must be reviewed separately.
 
 The supplied Debian deployment uses `/opt/alexa-sqs`, `/var/lib/alexa-sqs/comandos.db`, `/etc/alexa-status-api/token`, and `/opt/rede-bento-admin` (`rede-bento-admin.service`). Its existing bot is `/usr/local/bin/ligapc-bot.py` (`ligapc-bot.service`), with `TOKEN` in `/etc/ligapc.env`; its handlers authorize senders against `DONO`. Do not replace that bot or its service with the repository's standalone examples or commit its real owner ID. The repository bot and its environment example use a different configuration and are not a drop-in replacement.

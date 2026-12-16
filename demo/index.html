@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="matrix">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prepare My Computer · DEMO / SIMULATION</title>
+  <link rel="stylesheet" href="/panel.css">
+  <link rel="stylesheet" href="/demo.css">
+  <script defer src="/timeline.js"></script>
+  <script defer src="/simulation.js"></script>
+  <script defer src="/demo.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">RB</div>
+        <div>
+          <h1>Rede Bento <span class="brand-muted">/ laboratório</span></h1>
+          <small>Prepare My Computer · experiência isolada</small>
+        </div>
+      </div>
+      <div class="controls">
+        <span class="demo-badge"><span class="dot"></span> DEMO / SIMULATION</span>
+        <button id="theme" type="button" aria-label="Alterar tema">Tema: Matrix</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap demo-wrap">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span> LABORATÓRIO OFFLINE <span class="separator">//</span> 01</p>
+        <h2>Do comando <span>ao pronto.</span></h2>
+        <p>Explore cada etapa de uma inicialização, sem conectar a nenhuma máquina ou serviço real.</p>
+      </div>
+      <div class="hero-mark" aria-hidden="true">
+        <div class="mark-bracket">[</div>
+        <div class="mark-core"><span>RB</span><small>SIMULATION</small></div>
+        <div class="mark-bracket">]</div>
+      </div>
+    </section>
+
+    <section class="control-card card" aria-labelledby="scenario-title">
+      <div class="section-number">01 <span>/</span> CENÁRIO</div>
+      <div class="control-content">
+        <div>
+          <h3 id="scenario-title">Escolha uma simulação</h3>
+          <p>Eventos e tempos são fictícios. Nenhuma ação acontece fora desta página.</p>
+        </div>
+        <div class="scenario-controls">
+          <label for="machine">Máquina fictícia</label>
+          <select id="machine">
+            <option value="desktop">desktop</option>
+            <option value="server">server</option>
+          </select>
+          <button class="btn-primary" id="success" type="button">▶ Simular sucesso</button>
+          <button id="timeout" type="button">Simular timeout</button>
+          <button id="reset" type="button">Reiniciar</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="demo-grid">
+      <section class="timeline-panel" aria-label="Linha do tempo simulada">
+        <div class="section-number">02 <span>/</span> LINHA DO TEMPO</div>
+        <!-- EXISTING_TIMELINE -->
+        <p class="panel-note"><span class="dot"></span> O tempo passa mais rápido nesta simulação.</p>
+      </section>
+      <section class="notification-panel card" aria-labelledby="notification-title">
+        <div class="notification-top">
+          <div class="section-number">03 <span>/</span> NOTIFICAÇÃO</div>
+          <span class="pill pill-info">PRÉVIA</span>
+        </div>
+        <div class="notification-heading">
+          <div class="telegram-mark" aria-hidden="true">↗</div>
+          <div><h3 id="notification-title">Telegram</h3><p>Prévia visual · sem envio</p></div>
+        </div>
+        <div class="chat-area" aria-live="polite">
+          <div class="chat-label">DEMO / SIMULATION</div>
+          <div class="chat-bubble" id="notification">A notificação simulada aparecerá aqui.</div>
+        </div>
+        <div class="safe-note"><span class="safe-icon">◇</span><span>Nenhuma mensagem é enviada.<br>Sem token, destinatário ou conexão.</span></div>
+      </section>
+    </div>
+
+    <footer><span class="dot"></span> AMBIENTE ISOLADO <span class="separator">//</span> Dados sintéticos em memória <span class="separator">//</span> DEMO / SIMULATION</footer>
+  </main>
+</body>
+</html>
